@@ -5,7 +5,7 @@ import { ApiError } from '@/shared/types/api.types';
 import { LabelCreateResponseDto } from '../model/types/types';
 import { LabelFormData } from '../model/schema/schema';
 import { LABEL_KEYS } from '@/shared/api/keys-factories/create-label-factories';
-import { Label, LabelResponseDto } from '@/entities/Label/model/types/types';
+import type { Label, LabelResponseDto } from '@/entities/Label';
 
 export const useCreateLabel = () => {
     const queryClient = useQueryClient();

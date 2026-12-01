@@ -1,16 +1,23 @@
 import { $api } from '@/shared/api/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TODO_KEYS } from '@/shared/api/keys-factories/create-todo-factories';
-import { ManageTodoResponseDto } from '@/features/ManageTodo';
+import type { ManageTodoResponseDto } from '@/features/ManageTodo';
 import { AxiosError } from 'axios';
 import { ApiError } from '@/shared/types/api.types';
 import { EditTodoDto } from '@/features/EditTodo/model/types/types';
-import { getTodoCategory, Todo } from '@/entities/Todos';
+import { parseISO } from 'date-fns';
 import {
-    DataType,
-    GetTodosDayResponse,
-    GetTodosListResponse,
-} from '@/entities/Todos/model/types/types';
+    getCachedTodosParams,
+    getTodoCategory,
+    getTodoDayBucket,
+    isDayTodosData,
+    isListTodosData,
+    isTodoIncludedInStatus,
+    type DataType,
+    type GetTodosDayResponse,
+    type GetTodosListResponse,
+    type Todo,
+} from '@/entities/Todos';
 import { sortTodosForClient } from '@/shared/lib/sortTodosForClient';
 
 export const useEditTodo = () => {
@@ -34,75 +41,92 @@ export const useEditTodo = () => {
                 );
             }
         },
-        onSuccess: async updatedTodo => {
-            queryClient.setQueriesData<DataType>({ queryKey: TODO_KEYS.lists() }, old => {
-                if (!old || !old.todos) return old;
+        // TODO: объединить с useCreateTodo в общий cache-helper (todoCache.ts).
+        onSuccess: (updatedTodo, { previousTodo }) => {
+            const today = new Date();
+            const cachedQueries = queryClient.getQueriesData<DataType>({
+                queryKey: TODO_KEYS.lists(),
+            });
 
-                const todoId = updatedTodo.id;
+            cachedQueries.forEach(([queryKey, old]) => {
+                if (!old?.todos) return;
 
-                if ('withDate' in old.todos) {
-                    // Проверяем, в каком массиве она лежала раньше
-                    const isInWithDate = old.todos.withDate.some(t => t.id === todoId);
-                    const isInWithoutDate = old.todos.withoutDate.some(t => t.id === todoId);
+                const params = getCachedTodosParams(queryKey);
+                if (!params) return;
 
-                    // Если её вообще не нашли в этом кэше (например, это другой экран), возвращаем как есть
-                    if (!isInWithDate && !isInWithoutDate) return old;
+                if (isDayTodosData(old)) {
+                    if (params.view !== 'day' || !params.date) return;
 
-                    // Фильтруем (удаляем из старых мест)
-                    const cleanWithDate = old.todos.withDate.filter(t => t.id !== todoId);
-                    const cleanWithoutDate = old.todos.withoutDate.filter(t => t.id !== todoId);
+                    const targetDay = parseISO(params.date);
+                    const oldBucket = getTodoDayBucket(previousTodo, targetDay, today);
+                    const newBucket = getTodoDayBucket(updatedTodo, targetDay, today);
+                    const countDelta = Number(Boolean(newBucket)) - Number(Boolean(oldBucket));
 
-                    // Определяем новое место на режиме Дня: если даты нет — в withoutDate, если есть — в withDate
-                    const hasDate = !!(updatedTodo.startDate || updatedTodo.endDate);
-
-                    return {
-                        ...old,
-                        todos: {
-                            withDate: hasDate
-                                ? sortTodosForClient([updatedTodo, ...cleanWithDate])
-                                : cleanWithDate,
-                            withoutDate: !hasDate
-                                ? sortTodosForClient([updatedTodo, ...cleanWithoutDate])
-                                : cleanWithoutDate,
-                        },
-                    } as GetTodosDayResponse;
-                }
-
-                if ('today' in old.todos) {
-                    const isCompleted = updatedTodo.completed;
-
-                    const filterOut = (arr: Todo[]) => arr.filter(t => t.id !== todoId);
-
-                    const cleanTodos = {
-                        overdue: filterOut(old.todos.overdue),
-                        today: filterOut(old.todos.today),
-                        thisWeek: filterOut(old.todos.thisWeek),
-                        upcoming: filterOut(old.todos.upcoming),
-                        withoutDate: filterOut(old.todos.withoutDate),
-                        completed: filterOut(old.todos.completed),
+                    const counts = {
+                        ...old.counts,
+                        all: Math.max(0, old.counts.all + countDelta),
+                        active: updatedTodo.completed
+                            ? old.counts.active
+                            : Math.max(0, old.counts.active + countDelta),
+                        completed: updatedTodo.completed
+                            ? Math.max(0, old.counts.completed + countDelta)
+                            : old.counts.completed,
                     };
 
-                    if (isCompleted) {
-                        cleanTodos.completed = sortTodosForClient([
-                            updatedTodo,
-                            ...cleanTodos.completed,
-                        ]);
-                    } else {
-                        const targetCategory = getTodoCategory(updatedTodo);
+                    const nextTodos = {
+                        withDate: old.todos.withDate.filter(t => t.id !== updatedTodo.id),
+                        withoutDate: old.todos.withoutDate.filter(t => t.id !== updatedTodo.id),
+                    };
 
-                        cleanTodos[targetCategory] = sortTodosForClient([
+                    if (
+                        newBucket &&
+                        isTodoIncludedInStatus(params.status, updatedTodo.completed)
+                    ) {
+                        nextTodos[newBucket] = sortTodosForClient([
                             updatedTodo,
-                            ...cleanTodos[targetCategory],
+                            ...nextTodos[newBucket],
                         ]);
                     }
 
-                    return {
+                    queryClient.setQueryData<GetTodosDayResponse>(queryKey, {
                         ...old,
-                        todos: cleanTodos,
-                    } as GetTodosListResponse;
+                        counts,
+                        todos: nextTodos,
+                    });
+                    return;
                 }
 
-                return old;
+                if (isListTodosData(old)) {
+                    const nextTodos = {
+                        overdue: old.todos.overdue.filter(t => t.id !== updatedTodo.id),
+                        today: old.todos.today.filter(t => t.id !== updatedTodo.id),
+                        thisWeek: old.todos.thisWeek.filter(t => t.id !== updatedTodo.id),
+                        upcoming: old.todos.upcoming.filter(t => t.id !== updatedTodo.id),
+                        withoutDate: old.todos.withoutDate.filter(t => t.id !== updatedTodo.id),
+                        completed: old.todos.completed.filter(t => t.id !== updatedTodo.id),
+                    };
+
+                    if (isTodoIncludedInStatus(params.status, updatedTodo.completed)) {
+                        if (updatedTodo.completed) {
+                            nextTodos.completed = sortTodosForClient([
+                                updatedTodo,
+                                ...nextTodos.completed,
+                            ]);
+                        } else {
+                            const category = getTodoCategory(updatedTodo);
+
+                            nextTodos[category] = sortTodosForClient([
+                                updatedTodo,
+                                ...nextTodos[category],
+                            ]);
+                        }
+                    }
+
+                    queryClient.setQueryData<GetTodosListResponse>(queryKey, {
+                        ...old,
+                        todos: nextTodos,
+                    });
+                }
             });
 
             queryClient.invalidateQueries({ queryKey: TODO_KEYS.lists() });

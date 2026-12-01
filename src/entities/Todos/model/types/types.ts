@@ -1,4 +1,4 @@
-import { Label } from '@/entities/Label/model/types/types';
+import type { Label } from '@/entities/Label';
 
 export interface Todo {
     id: string;
@@ -54,4 +54,4 @@ export interface TodosResponseDto {
 }
 
 export type TodoStatus = 'all' | 'active' | 'completed';
-export type TodoView = 'day' | 'weel' | 'month' | 'list';
+export type TodoView = 'day' | 'week' | 'month' | 'list';

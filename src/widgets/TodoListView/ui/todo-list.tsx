@@ -1,8 +1,7 @@
 import { Button, HStack, Text, VStack } from '@/shared/ui';
-import { TodoCard } from '../../../entities/Todos/ui/TodoCard/todo-card';
+import { TodoCard } from '@/entities/Todos';
 import { FC, memo, useCallback, useState, JSX } from 'react';
-import { Todo } from '@/entities/Todos';
-import { TodoListData } from '@/entities/Todos/model/types/types';
+import type { Todo, TodoListData } from '@/entities/Todos';
 import { Chip } from '@/shared/ui/Chip/Chip';
 
 interface TodoListProps {

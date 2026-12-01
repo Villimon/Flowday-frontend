@@ -2,7 +2,7 @@ import { Icon } from '@/shared/ui/Icon/Icon';
 import EditIcon from '@/shared/assets/edit-pen.svg';
 import { FC, memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { Todo } from '@/entities/Todos';
-import { TodoFormData } from '@/features/ManageTodo/model/schema/schema';
+import type { ManageTodoDto, TodoFormData } from '@/features/ManageTodo';
 import { toast } from 'react-toastify';
 import { Modal } from '@/shared/ui';
 import { TodoForm } from '@/features/ManageTodo';
@@ -39,14 +39,14 @@ export const EditTodo: FC<EditTodoProps> = memo(({ todo, className, renderTrigge
         async (value: TodoFormData) => {
             resetMutation();
 
-            const backendData = {
+            const backendData: ManageTodoDto = {
                 ...value,
                 startDate: formatToBackendISO(value.startDate),
                 endDate: formatToBackendISO(value.endDate),
             };
 
             editTodoMutate(
-                { todo: backendData, todoId: todo.id },
+                { todo: backendData, todoId: todo.id, previousTodo: todo },
                 {
                     onSuccess: () => {
                         toast.success(`Задача обновлена`);
@@ -58,7 +58,7 @@ export const EditTodo: FC<EditTodoProps> = memo(({ todo, className, renderTrigge
                 }
             );
         },
-        [editTodoMutate, resetMutation, todo.id, handleCloseModal]
+        [editTodoMutate, resetMutation, todo, handleCloseModal]
     );
 
     const initialFormData: TodoFormData | null = useMemo(() => {

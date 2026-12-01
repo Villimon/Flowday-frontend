@@ -3,13 +3,13 @@ import styles from './todos-page.module.css';
 import { CreateTodo } from '@/features/CreateTodo';
 import { Card, HStack, Text, VStack } from '@/shared/ui';
 import { FilterTodos } from '@/features/FilterTodos';
-import { useTodos } from '@/entities/Todos/api/use-todo';
+import { useTodos } from '@/entities/Todos';
 import { TabItem } from '@/shared/ui/Tabs/Tabs';
 import clsx from 'clsx';
 import { TodoList } from '@/widgets/TodoListView';
-import { TodoStatus } from '@/entities/Todos';
+import type { Todo, TodoDayData, TodoListData, TodoStatus, TodoView } from '@/entities/Todos';
 import { FilterTodosView } from '@/features/FilterTodosView';
-import { Todo, TodoDayData, TodoListData, TodoView } from '@/entities/Todos/model/types/types';
+
 import { DateNavigator } from '@/features/DateNavigator';
 import { addDays, subDays, format } from 'date-fns';
 import { ru } from 'date-fns/locale';

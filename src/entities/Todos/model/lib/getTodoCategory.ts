@@ -23,9 +23,10 @@ export const getTodoCategory = (todo: Todo): TodoListCategory => {
 
     const todoStart = todo.startDate ? startOfDay(new Date(todo.startDate)) : null;
     const todoEnd = todo.endDate ? endOfDay(new Date(todo.endDate)) : null;
+    const todoDeadline = todo.endDate ? startOfDay(new Date(todo.endDate)) : todoStart;
 
-    // 2. overdue — endDate < сегодня
-    if (todoEnd && isBefore(todoEnd, today)) {
+    // 2. overdue — дедлайн (endDate, иначе startDate) раньше сегодня
+    if (todoDeadline && isBefore(todoDeadline, today)) {
         return 'overdue';
     }
 

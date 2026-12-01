@@ -1,4 +1,4 @@
-import { TodoDayData } from '@/entities/Todos/model/types/types';
+import type { TodoDayData } from '@/entities/Todos';
 import { getMinutesFromMidnight } from '../../lib/getMinutesFromMidnight';
 import { calculatePosition, resolveOverlappingTodos } from '../helpers/helpers';
 import { PositionedTodo } from '../types/types';

@@ -1,6 +1,12 @@
-import { Todo } from '@/entities/Todos';
+interface SortableTodo {
+    completed: boolean;
+    startDate?: string;
+    endDate?: string;
+    createdAt: string;
+    updatedAt: string;
+}
 
-export const sortTodosForClient = (todos: Todo[]) => {
+export const sortTodosForClient = <T extends SortableTodo>(todos: T[]): T[] => {
     const active = todos.filter(t => !t.completed);
     const completed = todos.filter(t => t.completed);
 

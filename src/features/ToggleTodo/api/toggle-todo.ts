@@ -2,12 +2,13 @@ import { $api } from '@/shared/api/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TODO_KEYS } from '@/shared/api/keys-factories/create-todo-factories';
 import { ToggleTodoResponseDto } from '../model/types/types';
-import { getTodoCategory, Todo } from '@/entities/Todos';
-import {
+import { getTodoCategory } from '@/entities/Todos';
+import type {
     DataType,
     GetTodosDayResponse,
     GetTodosListResponse,
-} from '@/entities/Todos/model/types/types';
+    Todo,
+} from '@/entities/Todos';
 import { AxiosError } from 'axios';
 import { ApiError } from '@/shared/types/api.types';
 import { sortTodosForClient } from '@/shared/lib/sortTodosForClient';

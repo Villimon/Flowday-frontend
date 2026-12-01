@@ -269,7 +269,7 @@ export default (server, router) => {
                     // --- ЛОГИКА ДЛЯ БЛОКА "БЕЗ ВРЕМЕНИ" (withoutDate) ---
                     // Если вообще нет дат ИЛИ дата есть, но время не указано
                     if ((!hasStart && !hasEnd) || ((hasStart || hasEnd) && !hasTime)) {
-                        // Эти задачи отдаем СТРОГО только сегодня
+                        // Бэклог: эти задачи отдаем СТРОГО только сегодня
                         if (isRequestedToday) {
                             withoutDateTodos.push(todo);
                         }

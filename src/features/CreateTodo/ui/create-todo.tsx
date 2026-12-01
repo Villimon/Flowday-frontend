@@ -3,7 +3,7 @@ import { Button, Modal } from '@/shared/ui';
 import { FC, memo, ReactNode, useCallback, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useCreateTodo } from '@/features/CreateTodo/api/create-todo';
-import { TodoFormData } from '@/features/ManageTodo/model/schema/schema';
+import type { ManageTodoDto, TodoFormData } from '@/features/ManageTodo';
 import PlusIcon from '@/shared/assets/plus.svg';
 import { formatToBackendISO } from '@/shared/lib/formatToISO';
 
@@ -36,7 +36,7 @@ export const CreateTodo: FC<CreateTodoProps> = memo(
             async (value: TodoFormData) => {
                 resetMutation();
 
-                const backendData = {
+                const backendData: ManageTodoDto = {
                     ...value,
                     startDate: formatToBackendISO(value.startDate),
                     endDate: formatToBackendISO(value.endDate),

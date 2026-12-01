@@ -1,4 +1,4 @@
-import { TodoView } from '@/entities/Todos/model/types/types';
+import type { TodoView } from '@/entities/Todos';
 import { Card } from '@/shared/ui';
 import { TabItem, Tabs } from '@/shared/ui/Tabs/Tabs';
 import { FC, memo, useMemo } from 'react';

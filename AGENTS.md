@@ -1,140 +1,140 @@
 # AGENTS.md — Flowday Frontend
 
-Контекст для ИИ-ассистентов и новых разработчиков. Держать в актуальном состоянии при изменениях стек/команд/архитектуры.
+> Краткая главная спека проекта. Детали лежат в `.agent/` и читаются **по необходимости**, а не каждую сессию.
+> Последняя сверка с кодом: **11.11.2026**. Основная ветка — `dev`.
+> При изменении API, стека, архитектуры или команд обновлять и этот файл, и соответствующий файл в `.agent/`.
 
-## О проекте
+---
 
-Flowday — веб-ежедневник/трекер задач. Карточки задач (todos) группируются по дням, есть просмотры «день / неделя / месяц / список», метки (labels), фильтры со счётчиками, блок «Выполненные», авторизация по email. UI — на русском языке, адаптивный (мобильные устройства в приоритете).
+## 1. Что это
 
-## Стек
+**Flowday** — SPA-ежедневник: публичный лендинг `/` + планировщик `/todos` за авторизацией.
 
-- **React 19** + TypeScript 5.9 (strict), сборка — **Vite 7**
-- **TanStack Query 5** (`@tanstack/react-query`) — серверное состояние
-- **axios** — HTTP-клиент, **react-router-dom 7** — маршруты
-- **react-hook-form** + **@hookform/resolvers** (+ **zod**) — формы и валидация
-- **react-datepicker**, **date-fns** / **date-fns-tz** — даты; **react-toastify** — тосты; **clsx** — классы
-- Линт/формат: **ESLint 8** (+ `plugin:@tanstack/eslint-plugin-query`) и **Prettier 3**
-- E2E/компонентные тесты: **Cypress 15**
-- Локальный мок-бэкенд: **json-server** (`json-server/`)
-- Деплой: **Vercel** (SPA-rewrites в `vercel.json`)
+Задача: название, описание, метки, интервал `startDate/endDate`, статус выполнения. Режимы: **«День»** (карточки + таймлайн) и **«Список»** (просроченные / сегодня / неделя / будущие / без даты / выполненные). Есть фильтры по статусу, метки, очистка выполненных. UI русский, тёмная тема, mobile-first.
 
-## Команды
+**Реализованы только `day` и `list`.** `week` и `month` — будущие режимы: типы уже есть, UI нет. Профиль — заглушка. Светлая тема отключена. Бэкенд в репозитории — учебный `json-server`, не продакшен.
 
-| Команда | Что делает |
-|---|---|
-| `npm run start:dev` | одновременно поднимает Vite (**порт 3000**) и json-server (**порт 8000**) |
-| `npm start` | только Vite dev-сервер |
-| `npm run build` | `tsc && vite build` (строгая проверка типов обязательна) |
-| `npm run preview` | превью продакшен-сборки |
-| `npm run eslint` / `eslint:fix` | линт всего `**/*.{ts,tsx}` |
-| `npm run cypress:open` / `cypress:run` / `cypress:run:headless` | E2E-тесты |
+---
 
-## Навыки (Skills) — агенты по требованию
+## 2. Стек
 
-- `.cline/skills/code-review/` — агент «ревью кода». Активируется по фразе «сделай ревью» / «проверь дифф» (или вручную `/code-review`), собирает `git diff`, гоняет чек-лист этого проекта и выдаёт отчёт по приоритетам. Обновлять вместе с конвенциями в этом файле.
-- Новые агенты/скиллы создавать в `.cline/skills/<имя>/SKILL.md`; `name` в frontmatter должен совпадать с именем папки.
+- **React 19** + **TypeScript 5.9** (strict, `noUnusedLocals/Parameters`), **Vite 7**.
+- **react-router-dom 7**, **TanStack Query 5**, **axios** (единый `$api`).
+- **react-hook-form 7** + **zod 4**.
+- **date-fns 4** + **date-fns-tz 3**; `react-datepicker` установлен, но пока не подключён (оставлен под будущие датапикеры).
+- CSS Modules + CSS-переменные, **clsx**, **react-toastify**.
+- **Cypress 15** (E2E), **ESLint 8**, **Prettier 3**.
+- Мок-API: **json-server 0.17** + `json-server/db.json`.
+- CI: GitHub Actions (Node 24). Деплой: Vercel (SPA rewrite).
 
-## Окружение и важные детали конфигурации
+---
 
-- Алиас `@` → `/src` (`vite.config.ts` + `tsconfig.json`), импорты делать через `@/...`.
-- Глобальные `define` в Vite: `__IS_DEV__`, `__API__` (`http://localhost:8000`), `__APP_VERSION__` (из `package.json`). Актуальный API-URL при этом берётся из `import.meta.env.VITE_API_URL` (fallback `http://localhost:8000/api`).
-- **Vite-порт 3000**, **json-server — 8000**. Все запросы API строго через `/api` (`http://localhost:8000/api`). Данные json-server лежат в `json-server/db.json`, кастомные роуты — `json-server/routes/todos/index.js`, обогащение задач метками — `json-server/lib/enrich*WithLabels.js`.
-- **json-server особенностей три**: (1) искусственная задержка **800 мс** на каждый запрос — заложено специально, не баг; (2) свои эндпоинты авторизации `/api/auth/login` и `/api/auth/register`; (3) тестовый сброс БД — `POST /api/test/reset` (используется в Cypress-команде `resetDatabase`).
-- **`vite.config.ts` подключает `rollup-plugin-visualizer` с `open: true`** — при `vite build` он сам открывает `stats.html` в браузере. Это ожидаемо, но может мешать в CI; сам файл уже в `.gitignore`.
-- Аутентификация: Bearer-токен в `localStorage` (ключи — в `src/shared/constants/localstorage`). axios-инстанс `$api` в `src/shared/api/api.ts` сам добавляет заголовки: `Authorization`, `x-timezone`, а в dev ещё и `userId`. Новые запросы делать только через `$api`.
-- Ключи кэширования TanStack Query — через фабрики в `src/shared/api/keys-factories/`: `TODO_KEYS` (all/lists/list(filters)/details/detail(id)) и `LABEL_KEYS` (all/lists). Названия фабрик — `create-todo-factories.ts` / `create-label-factories.ts` — не соответствуют содержимому, это исторически так.
+## 3. Команды
 
-## Архитектура и структура — Feature-Sliced Design (FSD)
+| Команда                                                         | Что делает                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run start:dev`                                             | Vite (**3000**) + json-server (**8000**) одновременно              |
+| `npm start`                                                     | только Vite, без API                                               |
+| `npm run start:dev:server`                                      | только json-server                                                 |
+| `npm run build`                                                 | `tsc && vite build`; типы обязаны проходить                        |
+| `npm run preview`                                               | превью `dist`                                                      |
+| `npm run eslint` / `eslint:fix`                                 | линт `**/*.{ts,tsx}`; `cypress/` и `json-server/` **игнорируются** |
+| `npm run cypress:open` / `cypress:run` / `cypress:run:headless` | E2E; нужен запущенный `start:dev`                                  |
 
-`src/` построена по FSD. Реальное дерево (упрощено — опущены `*.module.css`). Корень репозитория:
+Особенности: `npm run build` открывает `stats.html` (`visualizer.open: true`); алиас `@` → `/src`; Vite слушает все интерфейсы (`host: true`).
 
-```
-/                        # корень
-├─ src/                  # код приложения (дерево ниже)
-├─ public/               # статика: favicon'ы, site.webmanifest, web-app-manifest'ы
-├─ cypress/              # e2e (e2e/, support/) + артефакты (screenshots/)
-├─ json-server/          # мок-бэкенд: db.json, index.js, routes/, lib/
-├─ .github/workflows/main.yml   # CI: build + eslint + cypress:run (см. «Тесты»)
-├─ package.json  vite.config.ts  tsconfig.json  index.html  vercel.json
-└─ AGENTS.md
-```
+---
 
-```
-src/
-├─ index.tsx                  # точка входа: BrowserRouter → QueryClientProvider → App
-├─ app/                       # сборка приложения
-│  ├─ App.tsx
-│  ├─ providers/ErrorBoundary/    # глобальный обработчик ошибок
-│  ├─ providers/router/           # маршрутизация: config/route-config.tsx, ui/app-router.tsx, ui/requier-auth.tsx (защищённый роут)
-│  ├─ styles/                     # index.css, reset.css; variables/ (global.css, light.theme.css); styles/default.css
-│  └─ types/global.d.ts
-├─ pages/                     # страницы-роуты: MainPage (лендинг), TodosPage (рабочая), ErrorPage
-├─ widgets/                   # композиционные блоки: Header, Footer (модель changelog внутри), TodoDayView / TodoWeekView / TodoMonthView / TodoListView, ErrorFallback
-├─ features/                  # фичи — по папке на фичу
-│  ├─ CreateTodo  EditTodo  ToggleTodo  DeleteTodo  ManageTodo  RemoveCompletedTodos
-│  ├─ FilterTodos  FilterTodosView  DateNavigator
-│  ├─ CreateLabel  DeleteLabel
-│  └─ LoginByEmail  RegisterByEmail  GetStartedButton
-├─ entities/                  # доменные сущности: Todos, Label, User
-└─ shared/                    # переиспользуемое
-   ├─ api/                    # $api (axios) + keys-factories/
-   ├─ assets/                 # svg-иконки
-   ├─ constants/              # localstorage.ts (ключи токенов), router.ts (маршруты)
-   ├─ hooks/                  # useDevice, useModal
-   ├─ layouts/                # main-layout
-   ├─ lib/                    # форматтеры дат (formatToDisplay/ISO/Value), sortTodosForClient
-   ├─ types/                  # api.types.ts (BaseError, ValidationError, ApiError)
-   └─ ui/                     # UI-киты: Buttons, Card, Chip, DateTimePicker, Icon, Input, Loader, Menu, Modal, Overlay, Portal, Stack (Flex/HStack/VStack), Tabs, Text, Textarea
-```
+## 4. Архитектура
 
-### Внутренний паттерн «единицы» (фичи, сущности, виджета)
+FSD, направление зависимостей: `app → pages → widgets → features → entities → shared`.
 
-Одна единица = `index.ts` (фасад: реэкспорты) + подпапки:
+- `app/` — провайдеры, роутер, gate авторизации, глобальные стили.
+- `pages/` — `MainPage`, `TodosPage` (lazy), `ErrorPage` (lazy).
+- `widgets/` — `Header`, `Foooter`, `TodoDayView`, `TodoListView`, `ErrorFallback`.
+- `features/` — действия и формы: `ManageTodo`, `CreateTodo`, `EditTodo`, `ToggleTodo`, `DeleteTodo`, `RemoveCompletedTodos`, `FilterTodos`, `FilterTodosView`, `DateNavigator`, `CreateLabel`, `DeleteLabel`, `LoginByEmail`, `RegisterByEmail`, `GetStartedButton`.
+- `entities/` — `Todos`, `Label`, `User` (типы, чтение, карточка, auth).
+- `shared/` — `api`, `ui`, `lib`, `hooks`, `layouts`, `constants`, `assets`.
 
-- `api/` — запросы/мутации TanStack Query: `create-todo.ts`, `delete-todo.ts`, `fetch-*.ts` + хуки-обёртки `use-*.ts`. **Может отсутствовать**, если фича не ходит на сервер (напр. `FilterTodos`, `DateNavigator`).
-- `model/` — типы (`model/types/`), чистые функции (`model/lib/`, `helpers/`), zod-схемы форм (`model/schema/`).
-- `ui/` — компоненты с CSS-Modules рядом (`<name>.module.css`).
+Единица = `index.ts` + `api/` + `model/` + `ui/`. Публичный API сущностей и фич расширен: `useTodos`, `TodoCard`, типы и `FetchTodoParams` — из `@/entities/Todos`; `Label` — из `@/entities/Label`; `TodoFormData`/`ManageTodoDto` — из `@/features/ManageTodo`. Остались глубокие импорты `shared/ui` (`Chip`, `Tabs` и др.) — не углублять без задачи.
 
-### Ключевые особенности
+---
 
-- **Дизайн-система — `src/shared/ui`** (Buttons, Modal, Portal, Stack, Tabs…). Новые элементы интерфейса собирать из них, а не писать свои.
-- **Стили — CSS Modules**: рядом с компонентом лежит `<name>.module.css`, импорты классами (`styles.foo`).
-- У страниц часто пара `*.tsx` + `*.async.tsx` — асинхронная обвязка (получение данных) и рендер.
-- **Маршруты**: `/` (MainPage/лендинг) и `/todos` (TodosPage, `authOnly: true`), всё остальное — `*` → ErrorPage. Конфиг: `src/app/providers/router/config/route-config.tsx`, enum `AppRoutes` — в `src/shared/constants/router.ts`.
-- **Защита /todos**: `RequierAuth` (`router/ui/requier-auth.tsx`) при отсутствии авторизации делает `<Navigate to="/">` с сохранением `from`. Проверка авторизации — `useAuth()` (`src/entities/User/api/use-auth.ts`): `isAuth = Boolean(данных)`, `isInitialized = query завершён` (`retry: false`).
-- **Старт приложения**: `App.tsx` не рендерит роутер, пока `useAuth().isInitialized === false` — показывает `Loader`. Не «ломать» этот gate.
-- **Известные TODO-планы (НЕ баги)**: в `src/app/App.tsx` закомментированы планы на SEO-метаданные (релиз 1.0.0), оффлайн-кэш через `query-persist-client`, Real-Time-синхронизацию через WebSocket/SSE. Не выдавать за ошибки и не реализовывать без задачи.
-- **Кэш TanStack Query**: `gcTime`/`staleTime` = 5 минут, задано в `src/index.tsx`.
-- `src/pages/*/index.ts` и т.п. — фасадные реэкспорты; импортировать из папки единицы по имени, а не из глубоких путей.
+## 5. Как текут данные
 
-## Конвенции и паттерны
+1. **Auth.** `GET /auth/me` при наличии `token`; `useAuth()` → `['user']`, `retry: false`. `App.tsx` не рендерит роутер, пока `isInitialized === false`. `/todos` закрыт `RequierAuth`.
+2. **HTTP.** Только через `$api`. Он ставит `Authorization`, `x-timezone` и dev-`userId`.
+3. **Чтение.** `useTodos({ status, view, currentDate })` → `GET /todos` → `{ counts, todos }`; ключ строится из `status/view/date`.
+4. **Мутации.** Toggle/Delete/DeleteLabel/RemoveCompleted — оптимистичные со снапшотом и откатом. Create/Edit — патч кэша + `invalidateQueries`. Источник истины — сервер.
+5. **Состояние страницы.** `status`, `view`, `currentDate` живут в `useState` на `TodosPage` и **не сохраняются в URL**.
 
-- **Мутации TanStack Query — оптимистичные**: optimistically обновляем кэш, в `onError` — полный откат предыдущих значений кэша (см. эталон: `src/features/DeleteTodo/api/delete-todo.ts`, `ToggleTodo`). Не забывать про `queryClient.setQueryData` для всех затронутых ключей.
-- **Формы** — `react-hook-form` + `@hookform/resolvers` (zod-схема), рендер ошибок валидации. Пример: `src/features/CreateTodo`, `EditTodo`.
-- **Даты**: утилиты `src/shared/lib/formatToDisplay.ts` / `formatToISO.ts` / `formatToValue.ts` / `sortTodosForClient.ts` — использовать их, а не изобретать свои конвертации.
-- **Стили** — чистый CSS без препроцессоров. CSS-переменные — в `src/app/styles/variables/` (`global.css`, `light.theme.css`), глобальные правила — `src/app/styles/styles/default.css` (там же `color-scheme: dark` для нативных контролов). Классы компонентов — через `clsx`.
-- **Ошибки**: `ErrorBoundary` в `src/app/providers/ErrorBoundary`, fallback-виджет `src/widgets/ErrorFallback`.
-- **Коммиты/PR** — на русском языке, основная ветка `dev`.
-- **Lint-правила-дисциплина**: `@typescript-eslint/no-unused-vars` — error (можно `_`-префикс), `no-console` — warn (кроме warn/error), `react-hooks` strict. `tsc` идёт в `build`, так что код должен быть типобезопасен.
+Полная матрица мутаций и ключей — `.agent/architecture.md`, §8.
 
-## Стиль кода (Prettier)
+---
 
-4 пробела, без табов, `singleQuote`, `semi`, `printWidth: 100`, `trailingComma: es5`, `arrowParens: avoid`, `jsxSingleQuote: false`.
+## 6. Инварианты, которые нельзя ломать
 
-## Тесты (Cypress)
+1. **Все запросы — через `$api`.** Прямой `axios`/`fetch` обойдёт токен и таймзону.
+2. **Только режимы `day` и `list`.** `week`/`month` — будущие режимы; типы есть, UI нет. Не документировать как готовые.
+3. **Таймзона.** Реальный бэкенд читает `x-timezone` и передаёт в сервис — там всё корректно. Локальный json-server читает `timezone` из query и по умолчанию считает по Москве; это отличие мока, а не баг приложения.
+4. **`userId` в заголовке** отправляется только в DEV и нужен только json-server. Реальный бэкенд определяет пользователя по токену.
+5. **`counts` — источник истины сервер.** Клиент может временно скорректировать их при оптимистичном патче, но после `invalidateQueries` сверяется с сервером; сервер считает до фильтра по `status`.
+6. **Даты — через `shared/lib`.** `formatToDisplay` / `formatToValue` / `formatToBackendISO`. `00:00` означает «без времени».
+7. **Ключи `TODO_KEYS` / `LABEL_KEYS` и инвалидации** не менять без ревизии всех мутаций.
+8. **`App.tsx` gate `isInitialized`** и `RequierAuth` не обходить.
+9. **`data-testid` и текст «ГРАФИК ДНЯ»** не переименовывать без правки Cypress.
+10. **Мок:** задержка 800 мс специально; `db.json` мутируется — не коммитить случайные данные.
+11. **Планы из `.agent/techdebt.md`, §15** не реализовывать без отдельной задачи.
+12. **Не переформатировать файлы целиком** без задачи — в проекте уже смешаны 2 и 4 пробела.
+13. **Задачи без времени — бэклог.** В `day` они всегда показываются только в сегодняшнем блоке «Без времени», независимо от даты; в `list` дата важна (вчерашняя — `overdue`). Это осознанное продуктовое решение, не «исправлять».
 
-- Config: `cypress.config.ts` — e2e `baseUrl: http://localhost:3000`, spec'ы в `cypress/e2e/**/*.cy.{ts,tsx}`. Пока есть один спек: `cypress/e2e/full-workflow.cy.ts` + поддержка в `cypress/support/{commands,e2e}.ts`. Component-тесты сконфигурированы, но папки `cypress/component/` ещё нет — создать, когда появятся первые компонентные спеки.
-- **Кастомные команды** (`cypress/support/commands.ts`): `loginViaUI`, `login`, `logout`, `createTodoViaUI`, `editTodoViaUI`, `deleteTodoViaUI`, `toggleTodoStatus`, `createLabelViaUI`, `deleteLabelViaUI`, `addLabelToTodo`, `resetDatabase`, `getByTestId`. Переиспользовать их в новых спеках.
-- **UI опирается на `data-testid`** (`create-todo-button`, `todo-title-input`, `email-input` и т.д.) — не переименовывать/не убирать без правки тестов.
-- **CI** (`.github/workflows/main.yml`): на push/PR в `dev`/`master` — `npm ci` → `npm run build` → `npm run eslint`; отдельный job `e2e-tests` поднимает `npm run start:dev`, ждёт `tcp:localhost:8000` и гоняет `npm run cypress:run` с env (apiUrl, test user). Node 24.
-- Env-переменные (или `CYPRESS_apiUrl` / `CYPRESS_testUserEmail` / `CYPRESS_testUserPassword`):
-  - `apiUrl: http://localhost:8000/api`
-  - тестовый пользователь `test@example.com` / `123123123`
-- Перед E2E поднять `npm run start:dev` (нужны и Vite, и json-server). Есть интеграционные тесты с реальными запросами к json-server — не мокать их без необходимости.
+---
 
-## Частые «грабли»
+## 7. Как агенту работать с деталями
 
-- Не обходить `$api` — заголовки авторизации/timezone проставляются только там.
-- Не импортировать глубокие пути внутрь фич (`src/features/X/model/types/...`) — использовать фасад (`src/features/X`).
-- `__IS_DEV__` / `__API__` — это `define` времени сборки, в рантайме из `import.meta.env` брать `VITE_*`.
-- В `vite.config.ts` `server.host: true` — сервер слушает все интерфейсы, не только localhost.
+**Не читать всё сразу и не исследовать проект заново.** Сначала работай по этому файлу. Если задача касается конкретной области — открой только нужный файл из таблицы ниже. Если ответа нет, тогда иди в код.
+
+| Файл                                               | Что внутри                                                        | Когда читать                         |
+| -------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------ |
+| [`.agent/architecture.md`](.agent/architecture.md) | FSD-дерево, роутинг, auth, TanStack Query, ключи, матрица мутаций | меняешь роуты, auth, кэш или мутации |
+| [`.agent/api.md`](.agent/api.md)                   | `Todo`/`Label`/`User`, DTO, эндпоинты, заголовки, мок             | трогаешь API или типы                |
+| [`.agent/planner.md`](.agent/planner.md)           | режимы `day`/`list`, таймлайн, фильтры, даты, метки, формы        | меняешь планировщик или формы        |
+| [`.agent/ui.md`](.agent/ui.md)                     | `shared/ui`, стили, токены, адаптив, доступность                  | добавляешь UI или стили              |
+| [`.agent/testing.md`](.agent/testing.md)           | Cypress, команды, `data-testid`, CI                               | правишь тесты или тестовые атрибуты  |
+| [`.agent/operations.md`](.agent/operations.md)     | env, Vercel, code style, процесс, чек-лист                        | настройка окружения или PR           |
+| [`.agent/techdebt.md`](.agent/techdebt.md)         | P1/P2, дорожная карта, частые грабли                              | планируешь рефакторинг               |
+
+Правила чтения:
+
+1. Начинай с этого файла и таблицы выше.
+2. Читай только те файлы `.agent/`, которые относятся к задаче.
+3. Не перечитывай весь проект, если в `.agent/` уже есть актуальный ответ.
+4. Если код и документация расходятся — **верифицируй по коду**, затем обнови этот файл или нужный `.agent/`-файл.
+5. Не дублируй детали обратно в `AGENTS.md`: здесь только краткая карта и инварианты.
+
+---
+
+## 8. Частые грабли
+
+- **Не забыть `$api`** — иначе не будет `Authorization` и `x-timezone`.
+- **`__IS_DEV__` / `__API__`** — зарезервированные compile-time define, сейчас не читаются. Для окружения использовать `import.meta.env.VITE_*` и `import.meta.env.DEV/PROD`.
+- **`localStorage['userID']`** — только DEV/мок, не завязывать прод-логику.
+- **`/todos` защищён**, но возврат на исходный URL после логина не реализован (`state.from` не читается).
+- **`status` не меняет `counts`** — счётчики приходят с сервера.
+- **Очистка выполненных** работает корректно; TODO в коде — только про мгновенную оптимистичную синхронизацию дня и списка.
+- **Создание/редактирование задачи** патчат только подходящий день (`getTodoDayBucket`) или категорию списка (`getTodoCategory`); редактирование дополнительно пересчитывает `counts` дня по `previousTodo`; `invalidateQueries` остаётся для сверки с сервером.
+- **`db.json`** меняется при запросах; после E2E проверять diff.
+- **`npm run eslint`** не линтит `cypress/` и `json-server/`, но `tsc` в build их видит.
+- **Vercel:** `VITE_API_URL` настроен; локальный fallback — `localhost:8000/api`.
+
+---
+
+## 9. Перед PR
+
+1. `npm run build` — типы и сборка проходят.
+2. `npm run eslint` — без новых ошибок.
+3. Проверен сценарий в `day` и `list`, на десктопе и ≤768px.
+4. Проверены пустые состояния, загрузка и ошибка API.
+5. Не сломаны `data-testid`; при необходимости обновлён `full-workflow.cy.ts`.
+6. Новые запросы — через `$api`, ключи — через фабрики, мутации — с откатом/инвалидацией.
+7. Обновлены `AGENTS.md` и нужный файл в `.agent/`, если изменились контракты.

@@ -5,14 +5,14 @@ import { toast } from 'react-toastify';
 import { AxiosError } from 'axios';
 import { ApiError } from '@/shared/types/api.types';
 import { LABEL_KEYS } from '@/shared/api/keys-factories/create-label-factories';
-import { Label, LabelResponseDto } from '@/entities/Label/model/types/types';
+import type { Label, LabelResponseDto } from '@/entities/Label';
 import { TODO_KEYS } from '@/shared/api/keys-factories/create-todo-factories';
-import {
+import type {
     DataType,
     GetTodosDayResponse,
     GetTodosListResponse,
     Todo,
-} from '@/entities/Todos/model/types/types';
+} from '@/entities/Todos';
 
 export const useDeleteLabel = () => {
     const queryClient = useQueryClient();

@@ -20,7 +20,6 @@ interface FilterTodosProps {
     counts?: CountsType;
 }
 
-// TODO: Неверно отображается каунтер, ломается после смены фильтра, надо брать за все задачи
 export const FilterTodos: FC<FilterTodosProps> = memo(
     ({ currentStatus, onStatusChange, counts }) => {
         const isMobile = useMedia('(max-width: 400px)');

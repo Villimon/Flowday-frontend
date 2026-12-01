@@ -4,16 +4,17 @@ import { toast } from 'react-toastify';
 import { AxiosError } from 'axios';
 import { ApiError } from '@/shared/types/api.types';
 import { TODO_KEYS } from '@/shared/api/keys-factories/create-todo-factories';
-import {
+import type {
     DataType,
+    FetchTodoParams,
     GetTodosDayResponse,
     GetTodosListResponse,
     Todo,
     TodoStatus,
     TodoView,
-} from '@/entities/Todos/model/types/types';
+} from '@/entities/Todos';
 import { RemoveCompletedTodosResponseDto } from '../model/types';
-import { FetchTodoParams } from '@/entities/Todos/api/fetch-todo';
+
 import { format } from 'date-fns';
 
 export interface RemoveCompletedTodosParams {
