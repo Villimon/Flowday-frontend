@@ -1,20 +1,23 @@
 import { Icon } from '@/shared/ui/Icon/Icon';
 import EditIcon from '@/shared/assets/edit-pen.svg';
-import { FC, memo, useCallback, useMemo, useState } from 'react';
+import { FC, memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { Todo } from '@/entities/Todos';
-import { TodoFormData } from '@/features/ManageTodo/model/schema/schema';
+import type { ManageTodoDto, TodoFormData } from '@/features/ManageTodo';
 import { toast } from 'react-toastify';
 import { Modal } from '@/shared/ui';
 import { TodoForm } from '@/features/ManageTodo';
 import { useEditTodo } from '@/features/EditTodo/api/edit-todo';
-import { ApiError } from '@/shared/types/api.types';
 import styles from './edit-todo.module.css';
+import { formatToBackendISO } from '@/shared/lib/formatToISO';
+import { formatToDisplay } from '@/shared/lib/formatToDisplay';
 
 interface EditTodoProps {
     todo: Todo;
+    renderTrigger?: (openModal: () => void) => ReactNode;
+    className?: string;
 }
 
-export const EditTodo: FC<EditTodoProps> = memo(({ todo }) => {
+export const EditTodo: FC<EditTodoProps> = memo(({ todo, className, renderTrigger }) => {
     const [isOpen, setIsOpen] = useState(false);
 
     const handleOpenModal = useCallback(() => {
@@ -26,27 +29,36 @@ export const EditTodo: FC<EditTodoProps> = memo(({ todo }) => {
     }, []);
 
     const {
-        mutateAsync: editTodoMutate,
+        mutate: editTodoMutate,
         error: mutationError,
         isPending,
         reset: resetMutation,
     } = useEditTodo();
 
-    // TODO: сделать Success Update и убрать await а сделать как везде через onSuccess использовать mutate а не mutateAsync
     const handleEditTodo = useCallback(
         async (value: TodoFormData) => {
             resetMutation();
-            try {
-                await editTodoMutate({ todo: value, todoId: todo.id });
-                toast.success(`Задача обновлена`);
-                handleCloseModal();
-            } catch (e) {
-                const error = e as ApiError;
-                const errorMessage = 'errors' in error ? error.errors[0]?.msg : error.message;
-                toast.error(errorMessage || 'Ошибка при обновление');
-            }
+
+            const backendData: ManageTodoDto = {
+                ...value,
+                startDate: formatToBackendISO(value.startDate),
+                endDate: formatToBackendISO(value.endDate),
+            };
+
+            editTodoMutate(
+                { todo: backendData, todoId: todo.id, previousTodo: todo },
+                {
+                    onSuccess: () => {
+                        toast.success(`Задача обновлена`);
+                        handleCloseModal();
+                    },
+                    onError: error => {
+                        toast.error(error.message || 'Ошибка при обновление');
+                    },
+                }
+            );
         },
-        [editTodoMutate, resetMutation, todo.id, handleCloseModal]
+        [editTodoMutate, resetMutation, todo, handleCloseModal]
     );
 
     const initialFormData: TodoFormData | null = useMemo(() => {
@@ -56,22 +68,28 @@ export const EditTodo: FC<EditTodoProps> = memo(({ todo }) => {
             title: todo.title,
             description: todo.description,
             labels: todo.labels?.map(label => label.id) || [],
+            startDate: formatToDisplay(todo.startDate ?? ''),
+            endDate: formatToDisplay(todo.endDate ?? ''),
         };
-    }, [isOpen, todo.description, todo.labels, todo.title]);
+    }, [isOpen, todo.description, todo.labels, todo.title, todo.startDate, todo.endDate]);
 
     return (
-        <>
-            <div data-testid="edit-todo-button" className={styles.icon}>
-                <Icon
-                    clickable
-                    onClick={handleOpenModal}
-                    aria-label="Редактирование задачи"
-                    Svg={EditIcon}
-                    color="primary"
-                    width={22}
-                    height={22}
-                />
-            </div>
+        <div className={className}>
+            {renderTrigger ? (
+                renderTrigger(handleOpenModal)
+            ) : (
+                <div data-testid="edit-todo-button" className={styles.icon}>
+                    <Icon
+                        clickable
+                        onClick={handleOpenModal}
+                        aria-label="Редактирование задачи"
+                        Svg={EditIcon}
+                        color="primary"
+                        width={22}
+                        height={22}
+                    />
+                </div>
+            )}
             {isOpen && initialFormData && (
                 <Modal
                     isOpen={isOpen}
@@ -90,7 +108,7 @@ export const EditTodo: FC<EditTodoProps> = memo(({ todo }) => {
                     />
                 </Modal>
             )}
-        </>
+        </div>
     );
 });
 

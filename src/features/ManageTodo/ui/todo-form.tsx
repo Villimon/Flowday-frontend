@@ -1,6 +1,6 @@
 import { ApiError } from '@/shared/types/api.types';
 import { TodoFormData, todoSchema } from '../model/schema/schema';
-import { Button, HStack, Input, Text, VStack } from '@/shared/ui';
+import { Button, DateTimePicker, HStack, Input, Text, VStack } from '@/shared/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FC, memo, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -10,6 +10,7 @@ import { CreateLabel } from '@/features/CreateLabel';
 import { Loader } from '@/shared/ui/Loader/Loader';
 import styles from './todo-form.module.css';
 import { useMedia } from '@/shared/hooks/useDevice/useDevice';
+import { useDeleteLabel } from '@/features/DeleteLabel';
 
 interface TodoFormProps {
     onCancel: () => void;
@@ -24,6 +25,7 @@ export const TodoForm: FC<TodoFormProps> = memo(
     ({ error, initialData, isLoading, onCancel, onSubmit, submitText }) => {
         const ref = useRef<HTMLInputElement>(null);
         const { data: labels, isLoading: labelsLoading } = useLabels();
+        const { mutate: deleteLabelMutate } = useDeleteLabel();
         const isTablet = useMedia('(max-width: 768px)');
 
         const { control, handleSubmit } = useForm<TodoFormData>({
@@ -32,6 +34,8 @@ export const TodoForm: FC<TodoFormProps> = memo(
                 title: '',
                 description: '',
                 labels: [],
+                endDate: '',
+                startDate: '',
                 ...initialData,
             },
             mode: 'onSubmit',
@@ -83,6 +87,7 @@ export const TodoForm: FC<TodoFormProps> = memo(
                                         autoResize
                                         error={fieldState.error?.message}
                                         hint="Максимум 1000 символов"
+                                        isOptional
                                         disabled={isLoading}
                                         aria-describedby={
                                             fieldState.error
@@ -118,12 +123,62 @@ export const TodoForm: FC<TodoFormProps> = memo(
                                         return (
                                             <LabelList
                                                 onChange={handleSelect}
+                                                onRemove={deleteLabelMutate}
                                                 activeLabels={currentLabels}
                                                 labels={labels?.data}
                                             />
                                         );
                                     }}
                                 />
+                            </VStack>
+                            <VStack fullWidth>
+                                <HStack
+                                    fullWidth
+                                    gap="4"
+                                    justify="between"
+                                    wrap={isTablet ? 'wrap' : 'nowrap'}
+                                >
+                                    <Controller
+                                        name="startDate"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <DateTimePicker
+                                                {...field}
+                                                data-testid="todo-date-picker-start-input"
+                                                label="Начало"
+                                                size="md"
+                                                error={fieldState.error?.message}
+                                                isOptional
+                                                disabled={isLoading}
+                                                aria-describedby={
+                                                    fieldState.error
+                                                        ? 'date-picker-start-error'
+                                                        : 'date-picker-start-description'
+                                                }
+                                            />
+                                        )}
+                                    />
+                                    <Controller
+                                        name="endDate"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <DateTimePicker
+                                                {...field}
+                                                data-testid="todo-date-picker-end-input"
+                                                label="Окончание"
+                                                size="md"
+                                                error={fieldState.error?.message}
+                                                isOptional
+                                                disabled={isLoading}
+                                                aria-describedby={
+                                                    fieldState.error
+                                                        ? 'date-picker-end-error'
+                                                        : 'date-picker-end-description'
+                                                }
+                                            />
+                                        )}
+                                    />
+                                </HStack>
                             </VStack>
                             {error && <Text variant="error" text={error.message} size="sm" />}
                         </VStack>
