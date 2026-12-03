@@ -85,23 +85,27 @@ interface TodoCounts {
 
 ### 6.2. Эндпоинты
 
-| Метод  | Путь                | Тело / query                                                       | Ответ `data`                      | Примечание                                     |
-| ------ | ------------------- | ------------------------------------------------------------------ | --------------------------------- | ---------------------------------------------- |
-| POST   | `/auth/login`       | `{ email, password }`                                              | `{ id, name, email, token }`      | 201; 403 — неверная пара                       |
-| POST   | `/auth/register`    | `{ name, email, password }`                                        | `{ id, name, email, token }`      | 201; 400 — email занят                         |
-| GET    | `/auth/me`          | —                                                                  | `{ id, name, email }`             | 403 без валидного токена                       |
-| GET    | `/todos`            | `status`, `view`, `date`, `timezone`                               | `{ counts, todos }`               | `view=day` требует `date=YYYY-MM-DD`           |
-| POST   | `/todos`            | `{ title, description?, labels?: string[], startDate?, endDate? }` | `Todo`                            | 201                                            |
-| PUT    | `/todos/:id`        | те же поля                                                         | `Todo`                            | полное обновление полей, `completed` не меняет |
-| PATCH  | `/todos/:id/toggle` | —                                                                  | `Todo`                            | инвертирует `completed`, обновляет `updatedAt` |
-| DELETE | `/todos/:id`        | —                                                                  | —                                 | 200                                            |
-| DELETE | `/todos/completed`  | `view`, `date?`                                                    | —                                 | удаляет выполненные за день или все            |
-| GET    | `/labels`           | —                                                                  | `Label[]`                         |                                                |
-| POST   | `/labels`           | `{ name }`                                                         | `Label`                           | 400, если имя занято                           |
-| DELETE | `/labels/:id`       | —                                                                  | —                                 | удаляет метку из всех задач                    |
-| POST   | `/test/reset`       | —                                                                  | `{ todosDeleted, labelsDeleted }` | только для Cypress; **без auth**               |
+| Метод  | Путь                | Тело / query                                                       | Ответ `data`                      | Примечание                                               |
+| ------ | ------------------- | ------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------- |
+| POST   | `/auth/login`       | `{ email, password }`                                              | `{ id, name, email, token }`      | 201; 403 — неверная пара                                 |
+| POST   | `/auth/register`    | `{ name, email, password }`                                        | `{ id, name, email, token }`      | 201; 400 — email занят                                   |
+| GET    | `/auth/me`          | —                                                                  | `{ id, name, email }`             | 403 без валидного токена                                 |
+| GET    | `/todos`            | `status`, `view`, `date`; заголовок `x-timezone`                   | `{ counts, todos }`               | `view=day` требует `date=YYYY-MM-DD`                     |
+| POST   | `/todos`            | `{ title, description?, labels?: string[], startDate?, endDate? }` | `Todo`                            | 201                                                      |
+| PUT    | `/todos/:id`        | те же поля                                                         | `Todo`                            | полное обновление полей, `completed` не меняет           |
+| PATCH  | `/todos/:id/toggle` | —                                                                  | `Todo`                            | инвертирует `completed`, обновляет `updatedAt`           |
+| DELETE | `/todos/:id`        | —                                                                  | —                                 | 200                                                      |
+| DELETE | `/todos/completed`  | `view`, `date?`                                                    | —                                 | `list` — все completed; `day` — completed, видимые в дне |
+| GET    | `/labels`           | —                                                                  | `Label[]`                         |                                                          |
+| POST   | `/labels`           | `{ name }`                                                         | `Label`                           | 400, если имя занято                                     |
+| DELETE | `/labels/:id`       | —                                                                  | —                                 | удаляет метку из всех задач                              |
+| POST   | `/test/reset`       | —                                                                  | `{ todosDeleted, labelsDeleted }` | только для Cypress; **без auth**                         |
 
 `POST /todos` и `PUT /todos/:id` принимают один и тот же payload. На фронте он описан как `ManageTodoDto = TodoFormData`: `title`, `description?`, `labels?: string[]`, `startDate?`, `endDate?`. Даты перед отправкой переводятся в ISO; отдельного DTO для редактирования нет, потому что формы одинаковые.
+
+`GET /todos` в реальном бэкенде читает таймзону из заголовка `x-timezone`. Локальный `json-server` читает `timezone` из query и по умолчанию использует `Europe/Moscow` — это влияет только на локальный запуск вне Москвы.
+
+`DELETE /todos/completed?view=day&date=YYYY-MM-DD` удаляет выполненные задачи, чей интервал `startDate..endDate` пересекает выбранный день; задачи без времени — только если выбран сегодняшний день. `view=list` удаляет все выполненные задачи пользователя.
 
 Формы ответа `GET /todos`:
 
@@ -136,5 +140,11 @@ interface TodoCounts {
 - `enrichTodoWithLabels` ищет метки по `id` без проверки `userId` — в моке возможна утечка метки другого пользователя при коллизии id. Для реального бэкенда недопустимо.
 - `GET /todos` при неизвестном `view` не отправляет ответ (запрос зависает). Фронтенд отправляет только `day`/`list`.
 - CORS включён дефолтными middleware json-server.
+
+---
+
+метки другого пользователя при коллизии id. Для реального бэкенда недопустимо.
+
+- `GET /todos` при неизвестном `view` не отправляет ответ (запрос зависает). Фронтенд отправляет только `day`/`list`.
 
 ---

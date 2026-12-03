@@ -426,6 +426,8 @@ export default (server, router) => {
                 });
             }
 
+            let targetDate = null;
+            let userToday = null;
             let targetDateStr = '';
             let userTodayStr = '';
             let isRequestedToday = false;
@@ -435,6 +437,8 @@ export default (server, router) => {
                 targetDateStr = String(date);
                 // YYYY-MM-DD сегодняшнего дня в таймзоне пользователя
                 userTodayStr = formatInTimeZone(new Date(), timezone, 'yyyy-MM-dd');
+                targetDate = startOfDay(parseISO(targetDateStr));
+                userToday = startOfDay(parseISO(userTodayStr));
                 // Флаг: смотрит ли юзер СЕГОДНЯ
                 isRequestedToday = targetDateStr === userTodayStr;
             }
@@ -451,12 +455,9 @@ export default (server, router) => {
                 );
             };
 
-            const getTaskDateStr = todo => {
-                const rawDate = todo.startDate || todo.endDate;
-                if (!rawDate) return null;
-                return formatInTimeZone(new Date(rawDate), timezone, 'yyyy-MM-dd');
-            };
-
+            // TODO: Синхронизировать это правило с реальным бэкендом.
+            // Очистка completed за день должна удалять задачи, видимые в выбранном дне,
+            // включая многодневные (пересечение интервала), а не только совпадение startDate.
             db.get('todos')
                 .remove(todo => {
                     if (!todo.completed || userId !== todo.userId) {
@@ -468,25 +469,22 @@ export default (server, router) => {
                     }
 
                     if (view === 'day') {
-                        const taskDateStr = getTaskDateStr(todo);
-
-                        // 1. Задача привязана к просматриваемому дню
-                        const isTaskOnTargetDate =
-                            taskDateStr !== null && taskDateStr === targetDateStr;
-
-                        // 2. Задача "без даты" (даты нет вообще ИЛИ время 00:00:00)
-                        const isUnscheduled = isUnscheduledTask(todo);
-
-                        // 1. Если дата задачи = просматриваемый день -> УДАЛЯЕМ
-                        if (isTaskOnTargetDate) {
-                            return true;
+                        // Задача "без времени" (нет дат или время 00:00:00) удаляется только в "Сегодня".
+                        if (isUnscheduledTask(todo)) {
+                            return isRequestedToday;
                         }
 
-                        // 2. Если смотрит "Сегодня" И задача "без времени" -> УДАЛЯЕМ
-                        if (isRequestedToday && isUnscheduled) {
-                            return true;
-                        }
-                        return false;
+                        const startDate = todo.startDate
+                            ? startOfDay(toZonedTime(new Date(todo.startDate), timezone))
+                            : userToday;
+                        const endDate = todo.endDate
+                            ? startOfDay(toZonedTime(new Date(todo.endDate), timezone))
+                            : startDate;
+
+                        return (
+                            (isAfter(targetDate, startDate) || isSameDay(targetDate, startDate)) &&
+                            (isBefore(targetDate, endDate) || isSameDay(targetDate, endDate))
+                        );
                     }
                     return false;
                 })

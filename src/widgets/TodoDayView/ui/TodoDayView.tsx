@@ -32,7 +32,10 @@ export const TodoDayView: FC<TodoDayView> = memo(
         const [activeTab, setActiveTab] = useState<MobileTab>('cards');
         const isMobile = useMedia('(max-width: 1024px)');
 
-        const { totalHours, startHour, endHour, finalTodosToRender } = useDayTimelineData(todos);
+        const { totalHours, startHour, endHour, finalTodosToRender } = useDayTimelineData(
+            todos,
+            currentDate
+        );
 
         const handleChangeTab = useCallback((value: TabItem) => {
             setActiveTab(value.value as MobileTab);

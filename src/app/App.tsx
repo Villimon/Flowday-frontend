@@ -6,8 +6,6 @@ import 'react-toastify/dist/ReactToastify.css';
 import { ToastContainer } from 'react-toastify';
 import { useAuth } from '@/entities/User';
 import { Loader } from '@/shared/ui/Loader/Loader';
-// GLOBAL TODO:
-// Настроить мета данные для SEO - в релиз 1.0.0
 
 // @tanstack/query-persist-client-core (Persist Query Client). Он сохраняет кеш приложения в IndexedDB (или localStorage).
 // Работа с оффлайн режимом

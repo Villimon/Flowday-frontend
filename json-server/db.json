@@ -460,6 +460,66 @@
       "updatedAt": "2026-09-09T15:36:28.714Z",
       "startDate": "2026-09-07T06:00:00.000Z",
       "endDate": "2026-09-10T12:00:00.000Z"
+    },
+    {
+      "id": "1796291411673",
+      "title": "Тест задача",
+      "description": "",
+      "completed": false,
+      "userId": "695a986c820ddc26e77a36d1",
+      "labels": [],
+      "createdAt": "2026-12-03T09:50:11.673Z",
+      "updatedAt": "2026-12-03T09:50:56.657Z",
+      "startDate": "2026-12-03T18:00:00.000Z",
+      "endDate": "2026-12-03T23:00:00.000Z"
+    },
+    {
+      "id": "1796292983644",
+      "title": "На несколько дней",
+      "description": "",
+      "completed": false,
+      "userId": "695a986c820ddc26e77a36d1",
+      "labels": [],
+      "createdAt": "2026-12-03T10:16:23.644Z",
+      "updatedAt": "2026-12-03T10:16:23.644Z",
+      "startDate": "2026-12-03T07:00:00.000Z",
+      "endDate": "2026-12-05T09:00:00.000Z"
+    },
+    {
+      "id": "1796293072420",
+      "title": "Ночная задача",
+      "description": "",
+      "completed": false,
+      "userId": "695a986c820ddc26e77a36d1",
+      "labels": [],
+      "createdAt": "2026-12-03T10:17:52.420Z",
+      "updatedAt": "2026-12-03T10:17:52.420Z",
+      "startDate": "2026-12-03T20:00:00.000Z",
+      "endDate": "2026-12-04T02:00:00.000Z"
+    },
+    {
+      "id": "1796293118482",
+      "title": "Задача на день",
+      "description": "",
+      "completed": false,
+      "userId": "695a986c820ddc26e77a36d1",
+      "labels": [],
+      "createdAt": "2026-12-03T10:18:38.482Z",
+      "updatedAt": "2026-12-03T10:18:38.482Z",
+      "startDate": "2026-12-03T13:00:00.000Z",
+      "endDate": "2026-12-03T14:00:00.000Z"
+    },
+    {
+      "id": "1796294062249",
+      "title": "фывфыв",
+      "description": "",
+      "completed": false,
+      "userId": "695a986c820ddc26e77a36d1",
+      "labels": [],
+      "createdAt": "2026-12-03T10:34:22.249Z",
+      "updatedAt": "2026-12-03T10:34:22.249Z",
+      "startDate": "2026-12-06T06:00:00.000Z",
+      "endDate": "2026-12-06T07:00:00.000Z"
     }
   ],
   "labels": [
