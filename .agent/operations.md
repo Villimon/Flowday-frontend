@@ -6,11 +6,12 @@
 ## 12. Окружение, деплой, конфигурация
 
 - **`VITE_API_URL`** — единственная рабочая переменная API. Читается Vite на этапе сборки. На Vercel переменная настроена; fallback на `http://localhost:8000/api` нужен только для локального запуска. При добавлении нового окружения переменную не забыть.
+- **`VITE_SITE_URL`** — публичный URL фронтенда для `canonical`, Open Graph, `robots.txt` и `sitemap.xml`. Порядок: `VITE_SITE_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → `VERCEL_URL` → `http://localhost:3000`. Указывать без завершающего `/`. В локальной и тестовой среде можно не задавать: на Vercel URL подхватится автоматически.
 - `__IS_DEV__` (`true`), `__API__` (`http://localhost:8000`), `__APP_VERSION__` (из `package.json`) объявлены в `vite.config.ts` и `global.d.ts`. Реально используется только `__APP_VERSION__` (чип версии в футере). `__IS_DEV__` и `__API__` зарезервированы под будущие окружения/тесты и сейчас не читаются — это не баг, но и не рабочая конфигурация. Для рантайм-проверок брать `import.meta.env.DEV/PROD`. `react-datepicker` также оставлен под будущую замену датапикеров.
 - `localStorage`: `token` (`TOKEN_LOCAL_STORAGE_KEY`), `userID` (`USER_ID_STORAGE_KEY`, только DEV).
-- Vercel: `vercel.json` содержит только SPA-rewrite `/(.*) → /`. Явных `buildCommand`/`outputDirectory` нет — используются дефолты Vite (`npm run build`, `dist`).
-- `index.html`: `lang="ru"`, favicon, `site.webmanifest`, title `Flowday`; SEO-метаданные не настроены (TODO).
-- PWA-манифест и иконки есть, но service worker не подключён.
+- Vercel: `vercel.json` содержит SPA-rewrite `/(.*) → /` и заголовок `X-Robots-Tag: noindex, nofollow` для `/todos`. Явных `buildCommand`/`outputDirectory` нет — используются дефолты Vite (`npm run build`, `dist`).
+- `index.html`: `lang="ru"`, title, description, canonical, robots, Open Graph, JSON-LD (`WebApplication`), favicon и `site.webmanifest`. Twitter/X-метаданные не настраиваются. `robots.txt` и `sitemap.xml` генерируются `vite/seo-plugin.ts` при сборке; в dev их отдаёт middleware. OG-картинка — `public/og-image.png` (1200×630).
+- PWA-манифест и иконки есть, но service worker не подключён. Блок `screenshots` удалён, потому что файлов скриншотов в `public/` нет.
 - Бандл: один `vendor`-чанк; при росте приложения имеет смысл разнести тяжёлые зависимости, но это отдельная задача.
 
 ---

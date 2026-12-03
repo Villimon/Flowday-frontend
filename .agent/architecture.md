@@ -179,7 +179,7 @@ LABEL_KEYS.lists; // ['labels', 'list']
 | `useDeleteLabel`          | да            | удаляет метку из `labels` и из всех задач; откат обоих кэшей                                                                                            | снапшот             |
 | `useCreateTodo`           | нет           | в `onSuccess` патчит только релевантный день/список: `getTodoDayBucket` / `getTodoCategory`; `counts` — только в дневном кэше, куда задача попала; затем `invalidateQueries` | серверный refetch   |
 | `useEditTodo`             | нет           | в `onSuccess` убирает задачу из старых групп/дней и добавляет в новый bucket (`getTodoDayBucket` / `getTodoCategory`); `counts` дня меняет на разницу `previousTodo → updatedTodo` | серверный refetch   |
-| `useRemoveCompletedTodos` | частично      | патчит **только текущий** ключ (`targetQueryKey`), затем инвалидирует все списки                                                                        | снапшот             |
+| `useRemoveCompletedTodos` | да            | отменяет запросы и снимает снапшот всех `TODO_KEYS.lists()`, собирает удаляемые completed из целевого кэша, удаляет их из всех day/list/status-кэшей и корректирует `all/completed` по каждому дню и списку | снапшот всех кэшей |
 | `useCreateLabel`          | нет           | в `onSuccess` добавляет метку в кэш и инвалидирует `LABEL_KEYS.lists()`                                                                                 | —                   |
 | login / register          | нет           | `setQueryData(['user'], user)`                                                                                                                          | —                   |
 
@@ -188,7 +188,7 @@ LABEL_KEYS.lists; // ['labels', 'list']
 - `useToggleTodo` в `onSettled` инвалидирует списки только если нет других параллельных toggle-мутаций (`queryClient.isMutating({ mutationKey }) <= 1`).
 - `useCreateTodo` обновляет каждый кэш по его ключу: для `day` проверяет попадание в конкретный день через `getTodoDayBucket` (учитывает `00:00` как «без времени» и диапазон `startDate`/`endDate`), для `list` — категорию через `getTodoCategory`. Массив не трогается на вкладке «Выполненные», потому что новая задача активна; `counts` списка общие, поэтому `all/active` увеличиваются во всех list-кэшах. После этого всё равно вызывается `invalidateQueries` для сверки с сервером.
 - `useEditTodo` получает `previousTodo` из DTO, поэтому считает старый и новый день для каждого дневного кэша и корректирует `counts` на разницу. В список задача добавляется только если `status` включает её `completed`-состояние; `counts` списка не меняются, потому что `PUT` не меняет `completed`.
-- `useRemoveCompletedTodos`: `onMutate` патчит только текущий ключ, но `onSuccess` инвалидирует все `TODO_KEYS.lists()`, поэтому день и список сходятся после refetch. TODO в коде — про мгновенную оптимистичную синхронизацию обоих ключей, а не про неверный результат.
+- `useRemoveCompletedTodos`: `onMutate` собирает completed-задачи из целевого кэша и патчит **все** `TODO_KEYS.lists()`: в list-кэшах уменьшает `all/completed` на общее число удалённых, в day-кэшах — на число удалённых, попадающих в этот день через `getTodoDayBucket`; затем `onSuccess` инвалидирует все списки для сверки с сервером. Для `day` сервер удаляет completed, чей интервал пересекает выбранный день.
 - Все мутации чтения/записи идут через `$api`; `queryClient.setQueryData` для затронутых ключей обязателен.
 
 ---

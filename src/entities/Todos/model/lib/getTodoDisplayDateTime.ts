@@ -1,5 +1,6 @@
 import { Todo } from '@/entities/Todos/model/types/types';
-import { parseISO, format, isSameDay } from 'date-fns';
+import { isTodoDailyRange } from './todoSchedule';
+import { parseISO, format, isSameDay, isSameMonth, isSameYear } from 'date-fns';
 import { ru } from 'date-fns/locale';
 
 export const getTodoDisplayDateTime = (todo: Todo): string => {
@@ -28,6 +29,23 @@ export const getTodoDisplayDateTime = (todo: Todo): string => {
     }
 
     // === КЕЙС 2: ЕСТЬ ОБЕ ДАТЫ (start и end гарантированно не null) ===
+
+    // 2.0. Многодневный диапазон с временем — ежедневное окно.
+    // 3 декабря 13:00 – 8 декабря 15:00 → «3–8 декабря, с 13:00 до 15:00».
+    if (start && end && hasStartTime && hasEndTime && isTodoDailyRange(todo)) {
+        const sameMonth = isSameMonth(start, end);
+        const sameYear = isSameYear(start, end);
+        const dateFormat = sameYear ? 'd MMMM' : 'd MMMM yyyy';
+        const startLabel = sameMonth
+            ? format(start, 'd', { locale: ru })
+            : format(start, dateFormat, { locale: ru });
+        const endLabel = format(end, dateFormat, { locale: ru });
+        const dateRange = sameMonth ? `${startLabel}–${endLabel}` : `${startLabel} – ${endLabel}`;
+        const timeRange = `с ${format(start, 'HH:mm')} до ${format(end, 'HH:mm')}`;
+
+        return `${dateRange}, ${timeRange}`.replace(/ /g, '\u00A0');
+    }
+
     const startDateTimeStr = hasStartTime
         ? format(start!, 'd MMMM HH:mm', { locale: ru }).replace(/ /g, '\u00A0')
         : format(start!, 'd MMMM', { locale: ru }).replace(/ /g, '\u00A0');

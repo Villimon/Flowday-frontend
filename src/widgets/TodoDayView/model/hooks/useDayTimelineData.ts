@@ -1,40 +1,40 @@
 import type { TodoDayData } from '@/entities/Todos';
-import { getMinutesFromMidnight } from '../../lib/getMinutesFromMidnight';
+import { getTodoMinutesForDay } from '../../lib/getTodoMinutesForDay';
 import { calculatePosition, resolveOverlappingTodos } from '../helpers/helpers';
-import { PositionedTodo } from '../types/types';
 
-export const useDayTimelineData = (todos?: TodoDayData) => {
+type TimedTodo = TodoDayData['withDate'][number] & {
+    startMinutes: number;
+    endMinutes: number;
+};
+
+export const useDayTimelineData = (todos: TodoDayData | undefined, currentDate: Date) => {
     if (!todos?.withDate || todos.withDate.length === 0) {
         return { totalHours: 16, startHour: 7, endHour: 23, finalTodosToRender: [] };
     }
 
-    const { minMinutes, maxMinutes } = todos.withDate.reduce(
-        (acc, todo) => {
-            if (!todo.startDate && !todo.endDate) return acc;
-
-            let startTodoMinutes = acc.minMinutes;
-            let endTodoMinutes = acc.maxMinutes;
-
-            if (todo.startDate && todo.endDate) {
-                startTodoMinutes = getMinutesFromMidnight(todo.startDate);
-                endTodoMinutes = getMinutesFromMidnight(todo.endDate);
-            }
-            // Если есть только старт — закладываем +60 минут (1 час)
-            else if (todo.startDate && !todo.endDate) {
-                startTodoMinutes = getMinutesFromMidnight(todo.startDate);
-                endTodoMinutes = startTodoMinutes + 60;
-            }
-            // Если есть только конец — закладываем -60 минут
-            else if (!todo.startDate && todo.endDate) {
-                endTodoMinutes = getMinutesFromMidnight(todo.endDate);
-                startTodoMinutes = Math.max(0, endTodoMinutes - 60);
-            }
+    // Обрезаем задачи по границам выбранного дня: задача 23:00–01:00
+    // на сегодняшнем графике должна занимать 23:00–24:00.
+    const timedTodos = todos.withDate
+        .map(todo => {
+            const interval = getTodoMinutesForDay(todo, currentDate);
+            if (!interval) return null;
 
             return {
-                minMinutes: Math.min(acc.minMinutes, startTodoMinutes),
-                maxMinutes: Math.max(acc.maxMinutes, endTodoMinutes),
+                ...todo,
+                ...interval,
             };
-        },
+        })
+        .filter(Boolean) as TimedTodo[];
+
+    if (timedTodos.length === 0) {
+        return { totalHours: 16, startHour: 7, endHour: 23, finalTodosToRender: [] };
+    }
+
+    const { minMinutes, maxMinutes } = timedTodos.reduce(
+        (acc, todo) => ({
+            minMinutes: Math.min(acc.minMinutes, todo.startMinutes),
+            maxMinutes: Math.max(acc.maxMinutes, todo.endMinutes),
+        }),
         { minMinutes: 7 * 60, maxMinutes: 23 * 60 }
     );
 
@@ -44,17 +44,14 @@ export const useDayTimelineData = (todos?: TodoDayData) => {
     const totalHours = endHour - startHour;
 
     // Предварительный расчет координат
-    const positionedTodos = todos.withDate
-        .map(todo => {
-            const coords = calculatePosition(startHour, todo.startDate, todo.endDate);
-            if (!coords) return null;
-            return {
-                ...todo,
-                top: coords.top,
-                height: coords.height,
-            };
-        })
-        .filter(Boolean) as Omit<PositionedTodo, 'leftPercent' | 'widthPercent'>[];
+    const positionedTodos = timedTodos.map(todo => {
+        const coords = calculatePosition(startHour, todo.startMinutes, todo.endMinutes);
+        return {
+            ...todo,
+            top: coords.top,
+            height: coords.height,
+        };
+    });
 
     // Распределяем колонки
     const finalTodosToRender = resolveOverlappingTodos(positionedTodos);

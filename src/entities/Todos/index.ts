@@ -1,5 +1,6 @@
 export { getTodoCategory } from './model/lib/getTodoCategory';
 export { getTodoDayBucket, hasTodoRealTime } from './model/lib/todoDay';
+export { isTodoDailyRange } from './model/lib/todoSchedule';
 export {
     getCachedTodosParams,
     isDayTodosData,

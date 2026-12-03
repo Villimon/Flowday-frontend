@@ -1,38 +1,15 @@
 import { PositionedTodo } from '../types/types';
-import { getMinutesFromMidnight } from '../../lib/getMinutesFromMidnight';
 
 export const calculatePosition = (
     timelineStartHour: number,
-    startDateStr?: string,
-    endDateStr?: string
-): { top: number; height: number } | undefined => {
-    if (!startDateStr && !endDateStr) return undefined;
-
+    startMinutes: number,
+    endMinutes: number
+): { top: number; height: number } => {
     const timelineStartMinutes = timelineStartHour * 60;
-    let startMinutes = 0;
-    let endMinutes = 0;
-
-    // Сценарий 1: Есть обе даты
-    if (startDateStr && endDateStr) {
-        startMinutes = getMinutesFromMidnight(startDateStr);
-        endMinutes = getMinutesFromMidnight(endDateStr);
-    }
-    // Сценарий 2: Есть только старт (делаем задачу фиксированной длиной в 1 час)
-    else if (startDateStr && !endDateStr) {
-        startMinutes = getMinutesFromMidnight(startDateStr);
-        endMinutes = startMinutes + 60;
-    }
-    // Сценарий 3: Есть только конец (делаем задачу длиной в 1 час, уходящую вверх)
-    else if (!startDateStr && endDateStr) {
-        endMinutes = getMinutesFromMidnight(endDateStr);
-        startMinutes = Math.max(0, endMinutes - 60);
-    }
-
     const top = startMinutes - timelineStartMinutes;
     const height = endMinutes - startMinutes;
-    const finalHeight = height ? height : 40;
 
-    return { top, height: finalHeight };
+    return { top, height: height || 40 };
 };
 
 export const resolveOverlappingTodos = (

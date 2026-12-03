@@ -40,14 +40,15 @@
 
 Это планы, а не баги. Не реализовывать без отдельной задачи.
 
-1. **SEO-метаданные** к релизу 1.0.0 (`app/App.tsx`).
-2. **Оффлайн-кэш** через `@tanstack/query-persist-client-core` (IndexedDB/localStorage).
-3. **Real-time-синхронизация между устройствами**: мутации остаются REST, а WebSocket/SSE используется как шина событий; при событии — `queryClient.invalidateQueries({ queryKey: ['todos'] })`. Не переводить весь CRUD на WebSocket.
-4. **Режимы «Неделя» и «Месяц»** — закомментированные тексты в `MainPage/model/Cards/*`, `LandingInfo`, `TodoShowcase`; типы уже содержат `'week'` и `'month'`.
-5. **Состояние страницы в URL** (`?view=day&status=active&date=...`) — TODO в `TodosPage`.
-6. **Замена zod на valibot** для уменьшения бандла — TODO в `CreateLabel/model/schema`.
-7. **Светлая тема** — `variables/light.theme.css` готов, но импорт отключён.
-8. **Компонентные тесты Cypress** — создать `cypress/support/component.ts` и `cypress/component/`.
+1. **Настоящий 404 для неизвестных путей.** Vercel SPA-rewrite отдаёт `index.html` с кодом 200; для SEO в будущем нужен edge/404, но для 1.0.0 это не блокер.
+2. **Prerender главной.** Контент лендинга рендерится React'ом; поисковики JS выполняют, но статический HTML был бы надёжнее. Метатеги и OG уже статические.
+3. **Оффлайн-кэш** через `@tanstack/query-persist-client-core` (IndexedDB/localStorage).
+4. **Real-time-синхронизация между устройствами**: мутации остаются REST, а WebSocket/SSE используется как шина событий; при событии — `queryClient.invalidateQueries({ queryKey: ['todos'] })`. Не переводить весь CRUD на WebSocket.
+5. **Режимы «Неделя» и «Месяц»** — закомментированные тексты в `MainPage/model/Cards/*`, `LandingInfo`, `TodoShowcase`; типы уже содержат `'week'` и `'month'`.
+6. **Состояние страницы в URL** (`?view=day&status=active&date=...`) — TODO в `TodosPage`.
+7. **Замена zod на valibot** для уменьшения бандла — TODO в `CreateLabel/model/schema`.
+8. **Светлая тема** — `variables/light.theme.css` готов, но импорт отключён.
+9. **Компонентные тесты Cypress** — создать `cypress/support/component.ts` и `cypress/component/`.
 
 ---
 
@@ -56,7 +57,7 @@
 - **Не обходить `$api`** — `Authorization`, `x-timezone` и dev-`userId` проставляются только там.
 - **Таймзона в моке.** Реальный бэкенд читает `x-timezone`; локальный json-server — `timezone` из query. Локальные категории вне Москвы могут отличаться, прод — нет.
 - **`__IS_DEV__` / `__API__`** — compile-time `define`, не runtime-env. Для окружения использовать `import.meta.env.VITE_*`, `import.meta.env.DEV/PROD`.
-- **`vite.config.ts` `visualizer` с `open: true`** — сборка открывает браузер; это ожидаемо.
+- **`vite.config.ts` `visualizer`** — локально `npm run build` открывает `stats.html`, в CI (`CI=true`) браузер не открывается.
 - **`json-server` задержка 800 мс** — специально, не «оптимизировать».
 - **`db.json` мутируется** — не коммитить случайные изменения.
 - **`localStorage['userID']`** ставится только в DEV; не завязывать на него прод-логику.

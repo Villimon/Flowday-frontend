@@ -22,22 +22,6 @@
             "purpose": "any"
         }
     ],
-    "screenshots": [
-        {
-            "src": "/screenshot-desktop.png",
-            "sizes": "1920x1080",
-            "type": "image/png",
-            "form_factor": "wide",
-            "label": "Десктопная версия Flowday"
-        },
-        {
-            "src": "/screenshot-mobile.png",
-            "sizes": "1080x1920",
-            "type": "image/png",
-            "form_factor": "narrow",
-            "label": "Мобильная версия Flowday"
-        }
-    ],
     "theme_color": "#6366f1",
     "background_color": "#0f172a",
     "display": "standalone",

@@ -41,7 +41,7 @@
 | `npm run eslint` / `eslint:fix`                                 | линт `**/*.{ts,tsx}`; `cypress/` и `json-server/` **игнорируются** |
 | `npm run cypress:open` / `cypress:run` / `cypress:run:headless` | E2E; нужен запущенный `start:dev`                                  |
 
-Особенности: `npm run build` открывает `stats.html` (`visualizer.open: true`); алиас `@` → `/src`; Vite слушает все интерфейсы (`host: true`).
+Особенности: `npm run build` локально открывает `stats.html` (`visualizer.open: !CI`), в CI браузер не открывается; алиас `@` → `/src`; Vite слушает все интерфейсы (`host: true`).
 
 ---
 
@@ -87,6 +87,7 @@ FSD, направление зависимостей: `app → pages → widgets
 11. **Планы из `.agent/techdebt.md`, §15** не реализовывать без отдельной задачи.
 12. **Не переформатировать файлы целиком** без задачи — в проекте уже смешаны 2 и 4 пробела.
 13. **Задачи без времени — бэклог.** В `day` они всегда показываются только в сегодняшнем блоке «Без времени», независимо от даты; в `list` дата важна (вчерашняя — `overdue`). Это осознанное продуктовое решение, не «исправлять».
+14. **Многодневный диапазон с временем.** Если `endTime > startTime` (`3–8 декабря, с 13:00 до 15:00`), это ежедневное окно: задача показывается каждый день диапазона в это время. Если `endTime <= startTime` (`23:00–02:00`), это непрерывный интервал через полночь: разрезать по дням, а не повторять каждый день.
 
 ---
 
@@ -125,7 +126,7 @@ FSD, направление зависимостей: `app → pages → widgets
 - **Создание/редактирование задачи** патчат только подходящий день (`getTodoDayBucket`) или категорию списка (`getTodoCategory`); редактирование дополнительно пересчитывает `counts` дня по `previousTodo`; `invalidateQueries` остаётся для сверки с сервером.
 - **`db.json`** меняется при запросах; после E2E проверять diff.
 - **`npm run eslint`** не линтит `cypress/` и `json-server/`, но `tsc` в build их видит.
-- **Vercel:** `VITE_API_URL` настроен; локальный fallback — `localhost:8000/api`.
+- **Vercel:** `VITE_API_URL` настроен; `VITE_SITE_URL` опционален — иначе canonical/OG/sitemap берут `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL`; локальный fallback — `localhost:8000/api` и `localhost:3000`.
 
 ---
 
