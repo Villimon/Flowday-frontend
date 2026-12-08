@@ -14,8 +14,8 @@ export const useAuth = () => {
         () => ({
             data: query.data,
             isAuth: Boolean(query.data),
-            isInitialized: !query.isLoading && !query.isFetching,
+            isInitialized: !query.isLoading,
         }),
-        [query.data, query.isLoading, query.isFetching]
+        [query.data, query.isLoading]
     );
 };
