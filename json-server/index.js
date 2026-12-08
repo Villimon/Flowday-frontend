@@ -1,6 +1,7 @@
 import jsonServer from 'json-server';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import todoRoutes from './routes/todos/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -108,226 +109,27 @@ server.get('/api/auth/me', (req, res) => {
     }
 });
 
-// todos
-server.post('/api/todos', (req, res) => {
-    try {
-        const userId = req.headers.userid;
-        const { title, description, labels } = req.body;
-
-        const newTodo = {
-            id: String(Date.now()),
-            title,
-            description,
-            completed: false,
-            userId,
-            labels, 
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-        };
-
-        const { db } = router;
-        const todos = db.get('todos');
-
-        todos.push(newTodo).write();
-
-        res.status(201).json({
-            success: true,
-            message: 'Задача успешно создана',
-            data: newTodo,
-        });
-    } catch (error) {
-        console.log(error);
-        return res.status(500).json({ message: error.message });
-    }
-});
-
-
-const enrichTodoWithLabels = (todo, db) => {
-    if (!todo.labels || todo.labels.length === 0) {
-        return { ...todo, labels: [] };
-    }
-    
-    // Получаем полные объекты меток
-    const enrichedLabels = todo.labels
-        .map(labelId => db.get('labels').find({ id: labelId }).value())
-        .filter(label => label !== undefined); // удаляем несуществующие
-    
-    return {
-        ...todo,
-        labels: enrichedLabels
-    };
-};
-
-// Функция для обогащения всех задач
-const enrichTodosWithLabels = (todos, db) => {
-    return todos.map(todo => enrichTodoWithLabels(todo, db));
-};
-
-server.get('/api/todos', (req, res) => {
-    try {
-        const userId = req.headers.userid;
-        const { status } = req.query;
-        let todos;
-
-        const { db } = router;
-
-        if (status === 'active') {
-            todos = db.get('todos').filter({ userId, completed: false }).value();
-        } else if (status === 'completed') {
-            todos = db.get('todos').filter({ userId, completed: true }).value();
-        } else {
-            todos = db.get('todos').filter({ userId }).value();
-        }
-
-        const activeTodos = todos.filter(t => !t.completed);
-        const completedTodos = todos.filter(t => t.completed);
-
-        // Сортируем активные по createdAt (новые сверху)
-        activeTodos.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        // Сортируем выполненные по updatedAt (новые сверху)
-        completedTodos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
-
-        // Объединяем: сначала активные, потом выполненные
-        let sortedTodos = [...activeTodos, ...completedTodos];
-
-        // Если есть фильтр, применяем его
-        if (status === 'active') {
-            sortedTodos = activeTodos;
-        } else if (status === 'completed') {
-            sortedTodos = completedTodos;
-        }
-
-        const enrichedTodos = enrichTodosWithLabels(sortedTodos, db);
-
-        res.status(200).json({
-            success: true,
-            message: 'Задачи получены',
-            data: enrichedTodos,
-        });
-    } catch (error) {
-        console.log(error);
-        return res.status(500).json({ message: error.message });
-    }
-});
-
-server.patch('/api/todos/:id/toggle', (req, res) => {
-    try {
-        const userId = req.headers.userid;
-        const todoId = req.params.id;
-
-        const { db } = router;
-
-        const todo = db.get('todos').find({ userId, id: todoId }).value();
-
-        if (!todo) {
-            return res.status(404).json({
-                message: 'Задача не найдена',
-            });
-        }
-
-        todo.completed = !todo.completed;
-        todo.updatedAt = new Date().toISOString();
-
-        db.get('todos')
-            .find({ id: todoId, userId })
-            .assign({
-                completed: todo.completed,
-                updatedAt: todo.updatedAt,
-            })
-            .write();
-
-        res.status(200).json({
-            success: true,
-            message: 'Статус задачи успешно изменен',
-            data: todo,
-        });
-    } catch (error) {
-        console.log(error);
-        return res.status(500).json({ message: error.message });
-    }
-});
-
-server.delete('/api/todos/:id', (req, res) => {
-    try {
-        const userId = req.headers.userid;
-        const todoId = req.params.id;
-        const { db } = router;
-      
-        db.get('todos')
-            .remove({ id: todoId, userId })
-            .write();
-
-       
-        res.status(200).json({
-            success: true,
-            message: 'Задача успешно удалена',
-        });
-    } catch (error) {
-        console.log(error);
-        return res.status(500).json({ message: error.message });
-    }
-});
-
-
-server.put('/api/todos/:id', (req, res) => {
-    try {
-        const data = req.body;
-        const userId = req.headers.userid;
-        const todoId = req.params.id;
-
-        const { db } = router;
-
-        const todo = db.get('todos').find({ userId, id: todoId }).value();
-
-        if (!todo) {
-            return res.status(404).json({
-                message: 'Задача не найдена',
-            });
-        }
-
-        const updatedTodo = {
-            ...todo,
-            updatedAt: new Date().toISOString(),
-            title: data.title,
-            description: data.description,
-            labels: data.labels
-        };
-
-        db.get('todos').find({ id: todoId, userId }).assign(updatedTodo).write();
-
-        res.status(200).json({
-            success: true,
-            message: 'Задачи успешно изменена',
-            data: updatedTodo,
-        });
-    } catch (error) {
-        console.log(error);
-        return res.status(500).json({ message: error.message });
-    }
-});
-
-
 export const LABEL_COLORS = [
-	'#FF6B6B', // красный
-	'#4ECDC4', // бирюзовый
-	'#45B7D1', // голубой
-	'#96CEB4', // мятный
-	'#FFEAA7', // песочный
-	'#DDA0DD', // сливовый
-	'#98D8C8', // аквамарин
-	'#F7DC6F', // желтый
-	'#BB8FCE', // фиолетовый
-	'#85C1E2', // небесный
-	'#F1948A', // лососевый
-	'#82E0AA', // зеленый
-	'#F5B041', // оранжевый
-	'#5DADE2', // синий
-	'#E74C3C', // темно-красный
-	'#2ECC71', // изумрудный
-	'#F39C12', // мандарин
-	'#1ABC9C', // темно-бирюзовый
-	'#3498DB', // королевский синий
-	'#9B59B6', // аметист
+    '#FF6B6B', // красный
+    '#4ECDC4', // бирюзовый
+    '#45B7D1', // голубой
+    '#96CEB4', // мятный
+    '#FFEAA7', // песочный
+    '#DDA0DD', // сливовый
+    '#98D8C8', // аквамарин
+    '#F7DC6F', // желтый
+    '#BB8FCE', // фиолетовый
+    '#85C1E2', // небесный
+    '#F1948A', // лососевый
+    '#82E0AA', // зеленый
+    '#F5B041', // оранжевый
+    '#5DADE2', // синий
+    '#E74C3C', // темно-красный
+    '#2ECC71', // изумрудный
+    '#F39C12', // мандарин
+    '#1ABC9C', // темно-бирюзовый
+    '#3498DB', // королевский синий
+    '#9B59B6', // аметист
 ];
 
 // labels
@@ -337,14 +139,12 @@ server.post('/api/labels', (req, res) => {
         const { name } = req.body;
         const { db } = router;
 
-        const existingLabel = db.get('labels')
-            .find({ userId, name: name.trim() })
-            .value();
+        const existingLabel = db.get('labels').find({ userId, name: name.trim() }).value();
 
         if (existingLabel) {
             return res.status(400).json({
                 success: false,
-                message: `Метка с именем "${name}" уже существует`
+                message: `Метка с именем "${name}" уже существует`,
             });
         }
 
@@ -352,12 +152,11 @@ server.post('/api/labels', (req, res) => {
         const labelCount = userLabels.length;
         const colorIndex = labelCount % LABEL_COLORS.length;
 
-
         const newLabel = {
             id: String(Date.now()),
             name,
             userId,
-            color: LABEL_COLORS[colorIndex]
+            color: LABEL_COLORS[colorIndex],
         };
 
         const labels = db.get('labels');
@@ -381,10 +180,7 @@ server.delete('/api/labels/:id', (req, res) => {
         const labelId = req.params.id;
         const { db } = router;
 
-      
-        db.get('labels')
-            .remove({ id: labelId, userId })
-            .write();
+        db.get('labels').remove({ id: labelId, userId }).write();
 
         const todos = db.get('todos').filter({ userId }).value();
 
@@ -393,13 +189,13 @@ server.delete('/api/labels/:id', (req, res) => {
                 db.get('todos')
                     .find({ id: todo.id })
                     .assign({
-                        labels: todo.labels.filter((id) => id !== labelId),
-                        updatedAt: new Date().toISOString()
+                        labels: todo.labels.filter(id => id !== labelId),
+                        updatedAt: new Date().toISOString(),
                     })
                     .write();
             }
         });
-       
+
         res.status(200).json({
             success: true,
             message: 'Лейбл успешно удален',
@@ -417,7 +213,6 @@ server.get('/api/labels', (req, res) => {
 
         const labels = db.get('labels').filter({ userId }).value();
 
-
         res.status(200).json({
             success: true,
             message: 'Метки получены',
@@ -434,33 +229,33 @@ server.post('/api/test/reset', (req, res) => {
     try {
         const userId = req.headers.userid;
         const { db } = router;
-        
+
         // Удаляем все задачи пользователя
         const todos = db.get('todos').remove({ userId }).write();
-        
+
         // Удаляем все метки пользователя
         const labels = db.get('labels').remove({ userId }).write();
-        
-        console.log(`🧹 Database cleared for user ${userId}: deleted ${todos.length} todos and ${labels.length} labels`);
-        
+
+        console.log(
+            `🧹 Database cleared for user ${userId}: deleted ${todos.length} todos and ${labels.length} labels`
+        );
+
         res.status(200).json({
             success: true,
             message: 'Database cleared successfully',
             data: {
                 todosDeleted: todos.length,
-                labelsDeleted: labels.length
-            }
+                labelsDeleted: labels.length,
+            },
         });
     } catch (error) {
         console.error(error);
-        return res.status(500).json({ 
-            success: false, 
-            message: error.message 
+        return res.status(500).json({
+            success: false,
+            message: error.message,
         });
     }
 });
-
-
 
 server.use(async (req, res, next) => {
     try {
@@ -482,9 +277,7 @@ server.use(async (req, res, next) => {
     }
 });
 
-// require('./routes/dialog/index')(server, router)
-// require('./routes/user/index')(server, router)
-// require('./routes/session/index')(server, router)
+todoRoutes(server, router);
 
 server.use('/api', router);
 

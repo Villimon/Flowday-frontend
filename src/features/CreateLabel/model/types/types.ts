@@ -1,4 +1,4 @@
-import { Label } from '@/entities/Label/model/types/types';
+import type { Label } from '@/entities/Label';
 
 export type LabelCreateDto = {
     name: string;
