@@ -122,7 +122,7 @@ GET /auth/me (только если в localStorage есть token)
 ```
 
 - `useAuth()` (`entities/User/api/use-auth.ts`): queryKey `['user']`, `staleTime` 5 мин, `retry: false`.
-  `isInitialized = !isLoading && !isFetching`.
+  `isInitialized = !isLoading` — фоновый refetch не должен размонтировать роутер.
 - **`App.tsx` не рендерит роутер, пока `isInitialized === false`** — показывает `Loader`. Этот gate не ломать.
 - `RequierAuth` при `!isAuth` делает `<Navigate to="/" state={{ from: location }} replace />`. Возврат на исходный маршрут после логина **не реализован**, `state.from` нигде не читается.
 - Логин (`LoginByEmail`) и регистрация (`RegisterByEmail`) — модалки в `Header`. После успеха:

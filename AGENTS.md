@@ -124,6 +124,7 @@ FSD, направление зависимостей: `app → pages → widgets
 - **`status` не меняет `counts`** — счётчики приходят с сервера.
 - **Очистка выполненных** работает корректно; TODO в коде — только про мгновенную оптимистичную синхронизацию дня и списка.
 - **Создание/редактирование задачи** патчат только подходящий день (`getTodoDayBucket`) или категорию списка (`getTodoCategory`); редактирование дополнительно пересчитывает `counts` дня по `previousTodo`; `invalidateQueries` остаётся для сверки с сервером.
+- **`useAuth.isInitialized`** — только `!isLoading`, не `!isFetching`; иначе фоновый refetch размонтирует роутер и покажет `Loader`.
 - **`db.json`** меняется при запросах; после E2E проверять diff.
 - **`npm run eslint`** не линтит `cypress/` и `json-server/`, но `tsc` в build их видит.
 - **Vercel:** `VITE_API_URL` настроен; `VITE_SITE_URL` опционален — иначе canonical/OG/sitemap берут `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL`; локальный fallback — `localhost:8000/api` и `localhost:3000`.
