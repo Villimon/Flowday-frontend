@@ -4,7 +4,7 @@ import { Button, HStack, Text, VStack } from '@/shared/ui';
 import CalendarIcon from '@/shared/assets/calendar.svg';
 import SparkIcon from '@/shared/assets/spark.svg';
 import { Link } from 'react-router-dom';
-import { getRouteMain } from '@/shared/constants/router';
+import { getRouteConsent, getRouteMain, getRoutePrivacy } from '@/shared/constants/router';
 import { Chip } from '@/shared/ui/Chip/Chip';
 
 interface FooterContentProps {
@@ -51,6 +51,28 @@ export const FooterContent: FC<FooterContentProps> = memo(({ onOpenChangelog }) 
                                 onClick={onOpenChangelog}
                             >
                                 Что нового?
+                            </Button>
+                        </li>
+                        <li>
+                            <Button
+                                className={styles.button}
+                                as={Link}
+                                to={getRoutePrivacy()}
+                                variant="clear"
+                                color="primary"
+                            >
+                                Политика в отношении обработки персональных данных
+                            </Button>
+                        </li>
+                        <li>
+                            <Button
+                                className={styles.button}
+                                as={Link}
+                                to={getRouteConsent()}
+                                variant="clear"
+                                color="primary"
+                            >
+                                Согласие на обработку ПД
                             </Button>
                         </li>
                     </ul>

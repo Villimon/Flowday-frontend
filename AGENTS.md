@@ -50,7 +50,7 @@
 FSD, направление зависимостей: `app → pages → widgets → features → entities → shared`.
 
 - `app/` — провайдеры, роутер, gate авторизации, глобальные стили.
-- `pages/` — `MainPage`, `TodosPage` (lazy), `ErrorPage` (lazy).
+- `pages/` — `MainPage`, `TodosPage` (lazy), `LegalPage` (lazy; `/privacy`, `/consent`), `ErrorPage` (lazy).
 - `widgets/` — `Header`, `Foooter`, `TodoDayView`, `TodoListView`, `ErrorFallback`.
 - `features/` — действия и формы: `ManageTodo`, `CreateTodo`, `EditTodo`, `ToggleTodo`, `DeleteTodo`, `RemoveCompletedTodos`, `FilterTodos`, `FilterTodosView`, `DateNavigator`, `CreateLabel`, `DeleteLabel`, `LoginByEmail`, `RegisterByEmail`, `GetStartedButton`.
 - `entities/` — `Todos`, `Label`, `User` (типы, чтение, карточка, auth).

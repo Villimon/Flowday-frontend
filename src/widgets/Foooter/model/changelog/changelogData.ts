@@ -4,8 +4,8 @@ export const changeLog: ChangeLogType[] = [
     {
         id: '2',
         version: 'v1.0.0',
-        dateRelese: 'Дата уточняется',
-        description: 'Первый стабильный релиз Flowday.',
+        dateRelese: '24.12.2026',
+        description: 'Первый релиз Flowday.',
         isActuale: true,
         items: [
             {
@@ -72,6 +72,12 @@ export const changeLog: ChangeLogType[] = [
                 status: 'correction',
                 description:
                     'Исправлено появление экрана загрузки при фоновой проверке авторизации.',
+            },
+            {
+                id: '23',
+                status: 'new',
+                description:
+                    'Добавлены политика в отношении обработки персональных данных и обязательное согласие при регистрации.',
             },
             {
                 id: '11',

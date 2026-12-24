@@ -25,6 +25,7 @@
 │  ├─ pages/
 │  │  ├─ MainPage/              # лендинг: LandingInfo, FeaturesSection, TodoShowcase, Footer
 │  │  ├─ TodosPage/             # рабочая страница, lazy (*.async.tsx)
+│  │  ├─ LegalPage/             # /privacy и /consent: политика и согласие на обработку ПД, lazy (*.async.tsx)
 │  │  └─ ErrorPage/             # 404, lazy
 │  ├─ widgets/
 │  │  ├─ Header/                # логотип, «Планировщик», меню пользователя / login+register
@@ -189,6 +190,10 @@ LABEL_KEYS.lists; // ['labels', 'list']
 - `useCreateTodo` обновляет каждый кэш по его ключу: для `day` проверяет попадание в конкретный день через `getTodoDayBucket` (учитывает `00:00` как «без времени» и диапазон `startDate`/`endDate`), для `list` — категорию через `getTodoCategory`. Массив не трогается на вкладке «Выполненные», потому что новая задача активна; `counts` списка общие, поэтому `all/active` увеличиваются во всех list-кэшах. После этого всё равно вызывается `invalidateQueries` для сверки с сервером.
 - `useEditTodo` получает `previousTodo` из DTO, поэтому считает старый и новый день для каждого дневного кэша и корректирует `counts` на разницу. В список задача добавляется только если `status` включает её `completed`-состояние; `counts` списка не меняются, потому что `PUT` не меняет `completed`.
 - `useRemoveCompletedTodos`: `onMutate` собирает completed-задачи из целевого кэша и патчит **все** `TODO_KEYS.lists()`: в list-кэшах уменьшает `all/completed` на общее число удалённых, в day-кэшах — на число удалённых, попадающих в этот день через `getTodoDayBucket`; затем `onSuccess` инвалидирует все списки для сверки с сервером. Для `day` сервер удаляет completed, чей интервал пересекает выбранный день.
+- Все мутации чтения/записи идут через `$api`; `queryClient.setQueryData` для затронутых ключей обязателен.
+
+---
+�е списки для сверки с сервером. Для `day` сервер удаляет completed, чей интервал пересекает выбранный день.
 - Все мутации чтения/записи идут через `$api`; `queryClient.setQueryData` для затронутых ключей обязателен.
 
 ---

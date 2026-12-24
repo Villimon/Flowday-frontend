@@ -1,0 +1,120 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    background-color: var(--color-background);
+}
+
+.container {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 15px 64px;
+}
+
+.document {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-relaxed);
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--color-border-heavy);
+}
+
+.title {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-4xl);
+    line-height: var(--line-height-tight);
+}
+
+.meta {
+    margin: 0;
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-sm);
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sectionTitle {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-snug);
+}
+
+.text {
+    margin: 0;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-left: 24px;
+    list-style: disc;
+}
+
+.list > li {
+    list-style: disc;
+}
+
+.operatorBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px;
+    border: 1px solid var(--color-warning-500);
+    border-radius: var(--radius-lg);
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.operatorBlock p {
+    margin: 0;
+}
+
+.operatorBlock strong {
+    color: var(--color-text-primary);
+}
+
+.crossLink {
+    align-self: flex-start;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border-heavy);
+    width: 100%;
+    color: var(--color-text-link);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+}
+
+.crossLink:hover {
+    color: var(--color-text-link-hover);
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding-top: 32px;
+        padding-bottom: 48px;
+    }
+
+    .title {
+        font-size: var(--font-size-3xl);
+    }
+}
