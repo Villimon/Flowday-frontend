@@ -4,8 +4,8 @@ export const changeLog: ChangeLogType[] = [
     {
         id: '2',
         version: 'v1.0.0',
-        dateRelese: 'Дата уточняется',
-        description: 'Первый стабильный релиз Flowday.',
+        dateRelese: '24.12.2026',
+        description: 'Первый релиз Flowday.',
         isActuale: true,
         items: [
             {
