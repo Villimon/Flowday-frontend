@@ -18,14 +18,14 @@ export const RegisterByEmail = memo(() => {
     return (
         <>
             <Button onClick={handleOpenModal} size="sm" radius="xl" variant="filled">
-                Зарегистроваться
+                Зарегистрироваться
             </Button>
             {isOpen && (
                 <Modal
                     disableClose={isRegister}
                     isOpen={isOpen}
                     onClose={handleCloseModal}
-                    title="Зарегистроваться"
+                    title="Зарегистрироваться"
                 >
                     <RegisterForm onClose={handleCloseModal} />
                 </Modal>

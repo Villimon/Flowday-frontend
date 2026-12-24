@@ -2,6 +2,9 @@ export type RegisterDto = {
     email: string;
     password: string;
     name: string;
+    consent: boolean;
+    policyVersion: string;
+    consentVersion: string;
 };
 
 export type RegisterResponse = {
